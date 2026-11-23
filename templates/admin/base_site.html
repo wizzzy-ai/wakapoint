@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | BascoTech Transport{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/bascodetech-admin.css' %}">{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">BascoTech <span>Transport</span></a></div>
+{% endblock %}
+{% block nav-global %}
+<a class="dashboard-link" href="{% url 'admin_dashboard' %}">Operations dashboard</a>
+{% endblock %}
