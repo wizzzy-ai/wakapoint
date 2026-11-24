@@ -45,3 +45,22 @@ class PassengerDetail(models.Model):
 
     def __str__(self):
         return f"{self.full_name} ({self.booking.booking_ref})"
+
+
+class SeatReservation(models.Model):
+    """Seat numbers reserved on a specific scheduled departure."""
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='seat_reservations')
+    schedule = models.ForeignKey(Schedule, on_delete=models.CASCADE, related_name='seat_reservations')
+    seat_number = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ['seat_number']
+        constraints = [
+            models.UniqueConstraint(fields=['schedule', 'seat_number'], name='unique_schedule_seat_reservation'),
+            models.UniqueConstraint(fields=['booking', 'seat_number'], name='unique_booking_seat_reservation'),
+        ]
+
+    def __str__(self):
+        return f"{self.schedule_id} · seat {self.seat_number}"
+
+

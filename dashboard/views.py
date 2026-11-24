@@ -1,3 +1,151 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.utils import timezone
+from django.urls import reverse
+from django.utils.http import urlencode
 
-# Create your views here.
+from accounts.models import User
+from bookings.forms import TripSearchForm
+from bookings.models import Booking
+from transport.destinations import FEATURED_DESTINATION_SPECS, destination_image_for
+from transport.models import Bus, Route, Schedule
+
+
+def home(request):
+    routes = {
+        (route.origin.casefold(), route.destination.casefold()): route
+        for route in Route.objects.filter(is_active=True).filter(
+            Q(origin__iexact='Lagos', destination__iexact='Abuja')
+            | Q(origin__iexact='Lagos', destination__iexact='Port Harcourt')
+            | Q(origin__iexact='Abuja', destination__iexact='Enugu')
+        )
+    }
+    featured_destinations = []
+    for item in FEATURED_DESTINATION_SPECS:
+        route = routes.get((item['origin'].casefold(), item['destination'].casefold()))
+        origin = route.origin if route else item['origin']
+        destination = route.destination if route else item['destination']
+        featured_destinations.append({
+            **item,
+            'route': route,
+            'origin': origin,
+            'destination': destination,
+            'search_url': f"{reverse('bookings:search_trips')}?{urlencode({'origin': origin, 'destination': destination, 'passengers': 1})}",
+        })
+
+    today = timezone.localdate()
+    current_time = timezone.localtime().time()
+    departure_window = (
+        Q(departure_date__gt=today)
+        | Q(departure_date=today, departure_time__gte=current_time)
+    )
+    for destination in featured_destinations:
+        route = destination['route']
+        destination['next_schedule'] = (
+            Schedule.objects.select_related('bus')
+            .filter(
+                route=route,
+                status='SCHEDULED',
+                route__is_active=True,
+                bus__is_active=True,
+            )
+            .filter(departure_window)
+            .order_by('departure_date', 'departure_time')
+            .first()
+            if route else None
+        )
+
+    upcoming_schedules = list(
+        Schedule.objects.select_related('route', 'bus')
+        .filter(
+            status='SCHEDULED',
+            route__is_active=True,
+            bus__is_active=True,
+        )
+        .filter(departure_window)
+        .order_by('departure_date', 'departure_time')[:4]
+    )
+    for schedule in upcoming_schedules:
+        schedule.destination_image = destination_image_for(
+            schedule.route.origin, schedule.route.destination
+        )
+        schedule.is_demo = schedule.bus.name_or_plate.startswith('NEXORA-DEMO-')
+        schedule.search_url = (
+            f"{reverse('bookings:search_trips')}?"
+            f"{urlencode({'origin': schedule.route.origin, 'destination': schedule.route.destination, 'travel_date': schedule.departure_date.isoformat(), 'passengers': 1})}"
+        )
+
+    return render(request, 'dashboard/home.html', {
+        'body_route': 'home',
+        'search_form': TripSearchForm(),
+        'featured_destinations': featured_destinations,
+        'upcoming_schedules': upcoming_schedules,
+    })
+
+
+@login_required
+def overview(request):
+    if request.user.is_admin_user():
+        return redirect('dashboard:admin_overview')
+
+    bookings = list(
+        Booking.objects.select_related('schedule__route', 'schedule__bus').prefetch_related('seat_reservations')
+        .filter(passenger=request.user)
+        .order_by('-booked_at')
+    )
+    today = timezone.localdate()
+    current_time = timezone.localtime().time()
+    upcoming = [
+        booking for booking in bookings
+        if booking.status == 'CONFIRMED' and (
+            booking.schedule.departure_date > today
+            or (booking.schedule.departure_date == today and booking.schedule.departure_time >= current_time)
+        )
+    ]
+    completed = [
+        booking for booking in bookings
+        if booking.status == 'COMPLETED'
+        or (booking.status == 'CONFIRMED' and (
+            booking.schedule.departure_date < today
+            or (booking.schedule.departure_date == today and booking.schedule.departure_time < current_time)
+        ))
+    ]
+    return render(request, 'dashboard/overview.html', {
+        'bookings': bookings,
+        'upcoming': sorted(
+            upcoming,
+            key=lambda booking: (
+                booking.schedule.departure_date,
+                booking.schedule.departure_time,
+            ),
+        ),
+        'completed_count': len(completed),
+        'cancelled_count': sum(booking.status == 'CANCELLED' for booking in bookings),
+        'recent_bookings': bookings[:6],
+        'active_page': 'overview',
+        'is_dashboard': True,
+        'body_route': 'app',
+    })
+
+
+@login_required
+def admin_overview(request):
+    if not request.user.is_admin_user():
+        return redirect('dashboard:overview')
+
+    now = timezone.localtime()
+    upcoming_departures = Schedule.objects.filter(
+        status='SCHEDULED', bus__is_active=True, route__is_active=True
+    ).filter(
+        Q(departure_date__gt=now.date())
+        | Q(departure_date=now.date(), departure_time__gte=now.time())
+    ).count()
+    return render(request, 'dashboard/admin_overview.html', {
+        'total_bookings': Booking.objects.count(),
+        'upcoming_departures': upcoming_departures,
+        'active_buses': Bus.objects.filter(is_active=True).count(),
+        'registered_passengers': User.objects.filter(role='PASSENGER').count(),
+        'is_dashboard': True,
+        'body_route': 'app',
+    })

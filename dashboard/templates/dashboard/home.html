@@ -1,0 +1,198 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Your Journey. Elevated. · Wakapoint{% endblock %}
+
+{% block content %}
+<section class="hero" id="hero">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="announce rv"><span></span>Bus ticket reservation platform<span></span></div>
+      <h1 class="hero-title rv" style="--d:80ms">Your Journey.<br><em>Elevated.</em></h1>
+      <p class="hero-sub rv" style="--d:160ms">Plan your next trip with less stress. Find a departure, choose your seat and keep your digital ticket close — all in a few clear steps.</p>
+      <div class="hero-cta rv" style="--d:240ms">
+        <a class="btn btn-primary btn-lg" href="{% url 'bookings:search_trips' %}">Book Your Journey <span aria-hidden="true">→</span></a>
+        <a class="btn btn-lg" href="#journeys">Explore Destinations</a>
+      </div>
+      <ul class="hero-benefits rv" style="--d:320ms" aria-label="Travel booking benefits">
+        <li><span aria-hidden="true">✓</span> Seat availability</li>
+        <li><span aria-hidden="true">✓</span> Digital tickets</li>
+        <li><span aria-hidden="true">✓</span> Simple booking</li>
+      </ul>
+    </div>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"><i></i>Scroll</div>
+</section>
+
+<section class="search-sec" id="search" aria-label="Trip search">
+  <form class="searchbar glass corners rv" method="get" action="{% url 'bookings:search_trips' %}">
+    <label class="sf"><span>From</span>{{ search_form.origin }}</label>
+    <span class="swap" aria-hidden="true">↔</span>
+    <label class="sf"><span>To</span>{{ search_form.destination }}</label>
+    <label class="sf"><span>Date</span><input type="date" name="travel_date" min="{% now 'Y-m-d' %}"></label>
+    <label class="sf"><span>Passengers</span><input type="number" name="passengers" min="1" max="6" value="1" aria-label="Passengers"></label>
+    <button class="btn btn-primary btn-lg" type="submit">Search trips <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+
+<section class="state-map-section" id="state-map" aria-labelledby="state-map-title">
+  <div class="state-map-container">
+    <header class="state-map-heading">
+      <span class="state-map-kicker">TRAVEL ACROSS NIGERIA</span>
+      <h2 id="state-map-title">Choose your <em>route.</em></h2>
+      <p>Select two states to check scheduled trips. The map shows state boundaries, not live routes.</p>
+    </header>
+    <form class="state-map-layout" id="state-map-form" method="get" action="{% url 'bookings:search_trips' %}">
+      <div class="state-map-visual">
+        <div class="state-map-toolbar"><span><i></i> 36 states + FCT</span><span class="state-map-hint">Select a state on the map or list</span></div>
+        <div class="nigeria-map-wrap" data-geojson-url="{% static 'dashboard/nexora/data/nigeria-states.geojson' %}">
+          <svg class="nigeria-map" id="nigeria-state-map" viewBox="0 0 760 600" role="group" aria-label="Interactive map of Nigeria's states and the Federal Capital Territory"></svg>
+          <div class="map-tooltip" id="state-map-tooltip" role="status" aria-live="polite" hidden></div>
+          <div class="map-loading" id="state-map-loading" role="status">Loading state boundaries…</div>
+        </div>
+        <div class="state-map-legend" aria-label="Map legend"><span><i class="legend-green"></i> State</span><span><i class="legend-white"></i> State</span><span><i class="legend-selected"></i> Selected</span></div>
+        <details class="state-map-list-details">
+          <summary>Choose from the full state list <span aria-hidden="true">＋</span></summary>
+          <div class="state-map-list" id="state-map-list" role="group" aria-label="Choose a state"></div>
+        </details>
+      </div>
+      <aside class="state-route-panel" aria-label="Journey selection">
+        <div class="state-panel-top"><span class="state-map-kicker">YOUR JOURNEY</span><span class="state-step" id="state-map-step">01 / 02</span></div>
+        <h3>Select departure<br>and destination.</h3>
+        <p class="state-panel-copy">Choose which part of your journey to set, then select any state.</p>
+        <div class="state-role-controls" role="group" aria-label="Choose which location to set">
+          <button type="button" class="state-role-button is-active" data-role="origin" aria-pressed="true"><span>DEPARTURE</span><b id="state-origin-label">Choose departure</b><em>Change departure</em><i aria-hidden="true">↗</i></button>
+          <button type="button" class="state-role-button" data-role="destination" aria-pressed="false"><span>DESTINATION</span><b id="state-destination-label">Choose destination</b><em>Change destination</em><i aria-hidden="true">↘</i></button>
+        </div>
+        <div class="state-route-preview" aria-live="polite">
+          <span>SELECTED ROUTE</span>
+          <strong id="state-route-label">Choose two states to build your route</strong>
+        </div>
+        <p class="state-map-message" id="state-map-message" aria-live="polite"></p>
+        <input type="hidden" name="origin" id="state-map-origin" value="">
+        <input type="hidden" name="destination" id="state-map-destination" value="">
+        <label class="state-map-date"><span>Travel date</span><input type="date" name="travel_date" min="{% now 'Y-m-d' %}"></label>
+        <label class="state-map-passengers"><span>Passengers</span><input type="number" name="passengers" min="1" max="6" value="1" required></label>
+        <div class="state-map-actions">
+          <button type="button" class="state-clear-button" id="state-map-clear">Clear selection</button>
+          <button class="btn btn-primary btn-lg state-trips-button" id="state-map-submit" type="submit" disabled>Find available trips <span aria-hidden="true">→</span></button>
+        </div>
+        <small class="state-data-note">Trips are checked against current Wakapoint schedules.</small>
+      </aside>
+    </form>
+    <p class="state-map-attribution">State boundaries: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth Admin 1</a>, public domain.</p>
+  </div>
+</section>
+<script src="{% static 'dashboard/nexora/js/nigeria-state-map.js' %}" defer></script>
+
+<section class="destinations-sec" id="featured-destinations" aria-labelledby="destinations-title">
+  <div class="destinations-inner">
+    <div class="destinations-heading"><div><span class="eyebrow">THE ROAD IS YOURS</span><h2 id="destinations-title">Featured <em>destinations.</em></h2><p>Choose a route and see which scheduled journeys are ready for you.</p></div><a class="destination-all-link" href="{% url 'bookings:search_trips' %}">Search every route <span aria-hidden="true">↗</span></a></div>
+    {% if featured_destinations %}
+      <div class="destination-grid">
+        {% for destination in featured_destinations %}
+          <article class="destination-card" data-tilt-card data-flip-card data-flipped="false" data-tilt-rotate-amplitude="4.2" data-tilt-scale-on-hover="1.012" data-tilt-glare="0.12" data-tilt-shadow="0.18" role="group" aria-label="{{ destination.origin }} to {{ destination.destination }} featured route">
+            <div class="destination-card-inner">
+              <div class="destination-card-face destination-card-front" data-flip-face="front" aria-hidden="false">
+                <div class="destination-image-wrap"><img src="{{ destination.image }}" alt="{{ destination.alt }}" loading="lazy" decoding="async"><span class="destination-index">0{{ forloop.counter }}</span>
+                  {% if destination.credit %}<a class="photo-credit" href="{{ destination.credit_url }}" target="_blank" rel="noopener noreferrer">{{ destination.credit }}</a>{% endif %}
+                </div>
+                <div class="destination-copy"><span class="destination-eyebrow">{{ destination.eyebrow }}</span><h3>{{ destination.origin }} <span aria-hidden="true">→</span> {{ destination.destination }}</h3><p>{{ destination.description }}</p><div class="destination-actions"><button class="destination-flip-toggle" type="button" data-flip-toggle aria-expanded="false">Next departure <span aria-hidden="true">↻</span></button><a class="destination-action" href="{{ destination.search_url }}">Explore trips <span aria-hidden="true">↗</span></a></div></div>
+              </div>
+              <div class="destination-card-face destination-card-back" data-flip-face="back" aria-hidden="true">
+                <span class="destination-back-eyebrow">UPCOMING DEPARTURE</span>
+                <h3>{{ destination.origin }} <span aria-hidden="true">→</span> {{ destination.destination }}</h3>
+                {% if destination.next_schedule %}
+                  <dl class="destination-back-details">
+                    <div><dt>Departure</dt><dd class="destination-next-time">{{ destination.next_schedule.departure_date|date:"D, j M" }} · {{ destination.next_schedule.departure_time|time:"H:i" }}</dd></div>
+                    <div><dt>Coach</dt><dd class="destination-next-coach">{{ destination.next_schedule.bus.get_bus_type_display }}</dd></div>
+                    <div><dt>Fare</dt><dd>₦{{ destination.next_schedule.fare|floatformat:0 }} <small>per seat</small></dd></div>
+                  </dl>
+                {% else %}
+                  <p class="destination-no-departure">No upcoming departures are scheduled for this route yet.</p>
+                {% endif %}
+                <div class="destination-back-actions"><a class="destination-action" href="{{ destination.search_url }}">Explore trips <span aria-hidden="true">↗</span></a><button class="destination-flip-toggle destination-back-toggle" type="button" data-flip-toggle aria-expanded="false">Back to photo <span aria-hidden="true">↶</span></button></div>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="destinations-empty"><span aria-hidden="true">◇</span><div><b>Featured routes are being prepared.</b><p>Search to explore destinations with active routes.</p></div><a href="{% url 'bookings:search_trips' %}">Find a trip <span aria-hidden="true">→</span></a></div>
+    {% endif %}
+  </div>
+</section>
+<script src="{% static 'dashboard/nexora/js/tilted-card.js' %}?v=20261123-flip3" defer></script>
+
+<section class="why" id="why" aria-label="Why choose Wakapoint">
+  <div class="why-sticky">
+    <div class="why-copy">
+      <span class="eyebrow">Why Wakapoint</span>
+      <div class="beats">
+        <article class="beat active"><span class="beat-no">01 / 04</span><h2 class="grad-text">Seats you can see.</h2><p>Every trip shows how many seats are still available. Choose your journey and reserve seats in a few steps.</p><span class="beat-chip">Seat availability · per trip</span></article>
+        <article class="beat"><span class="beat-no">02 / 04</span><h2 class="grad-text">Booked in minutes.</h2><p>Search by departure, destination and date, compare journeys and confirm your booking.</p><span class="beat-chip">Search → Select → Confirm</span></article>
+        <article class="beat"><span class="beat-no">03 / 04</span><h2 class="grad-text">Your ticket, digital.</h2><p>Your digital ticket stays in your account, ready whenever you need it.</p><span class="beat-chip">Digital ticket · in My Bookings</span></article>
+        <article class="beat"><span class="beat-no">04 / 04</span><h2 class="grad-text">Control when plans change.</h2><p>Review your bookings and manage your travel plans from one place.</p><span class="beat-chip">My Bookings · cancellation</span></article>
+      </div>
+    </div>
+    <div class="beat-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+<div class="solid">
+  <section class="sec" id="journeys">
+    <div class="sec-head">
+      <div><span class="eyebrow">Available journeys</span><h2 class="grad-text">Upcoming departures.</h2></div>
+      <a class="btn" href="{% url 'bookings:search_trips' %}">Search live trips <span aria-hidden="true">→</span></a>
+    </div>
+    {% if upcoming_schedules %}
+      <div class="home-trip-grid">
+        {% for schedule in upcoming_schedules %}
+          <article class="home-trip-card rv">
+            <div class="home-trip-cover">
+              <img src="{{ schedule.destination_image.image }}" alt="{{ schedule.destination_image.alt }}" loading="lazy" decoding="async">
+              <span class="home-trip-date">{{ schedule.departure_date|date:"D, j M" }}</span>
+              {% if schedule.is_demo %}<span class="home-trip-demo">DEMO</span>{% endif %}
+              {% if schedule.destination_image.credit %}<a class="home-trip-credit" href="{{ schedule.destination_image.credit_url }}" target="_blank" rel="noopener noreferrer">{{ schedule.destination_image.credit }}</a>{% endif %}
+            </div>
+            <div class="home-trip-copy">
+              <h3>{{ schedule.route.origin }} <span aria-hidden="true">→</span> {{ schedule.route.destination }}</h3>
+              <div class="home-trip-details"><span>{{ schedule.departure_time|time:"H:i" }} departure</span><span>{{ schedule.bus.get_bus_type_display }} coach</span></div>
+              <div class="home-trip-footer"><span>₦{{ schedule.fare|floatformat:0 }} <small>per seat</small></span><a href="{{ schedule.search_url }}">View trip <span aria-hidden="true">→</span></a></div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty rv"><div class="ico" aria-hidden="true">⌕</div><h3>Find your next journey</h3><p>Search current schedules to see live departures, available seats and fares.</p><a class="btn btn-primary" href="{% url 'bookings:search_trips' %}">Search trips</a></div>
+    {% endif %}
+  </section>
+
+  <section class="sec" style="padding-top:0" aria-label="How it works">
+    <div class="stats rv">
+      <div class="stat"><b class="count" data-to="36">0</b><span>States and the FCT</span></div>
+      <div class="stat"><b class="count" data-to="3">0</b><span>Simple booking steps</span></div>
+      <div class="stat"><b class="count" data-to="24" data-suf="/7">0</b><span>Access to your ticket</span></div>
+      <div class="stat"><b class="count" data-to="1">0</b><span>Place for every booking</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="how">
+      <div><span class="eyebrow">How it works</span><h2 class="grad-text" style="font-size:clamp(32px,4.4vw,56px);margin:16px 0 34px">From search to ticket.</h2>
+        <div class="steps rv"><div class="progress"></div>
+          <div class="step"><small>STEP 01</small><h3>Search for a trip</h3><p>Choose your departure, destination and travel date.</p></div>
+          <div class="step"><small>STEP 02</small><h3>Choose your seats</h3><p>Select how many seats you need for your journey.</p></div>
+          <div class="step"><small>STEP 03</small><h3>Confirm your booking</h3><p>Review your passenger details and booking fare.</p></div>
+          <div class="step"><small>STEP 04</small><h3>Receive your digital ticket</h3><p>Open your ticket any time from My Bookings.</p></div>
+        </div>
+      </div>
+      <div class="mini-ticket rv"><div class="mt glass corners"><span class="eyebrow">Digital ticket</span><h4>Lagos → Ogun</h4>
+        <dl><div><dt>Date</dt><dd>Your travel date</dd></div><div><dt>Departure</dt><dd>See live schedule</dd></div><div><dt>Seats</dt><dd>Reserved for you</dd></div><div><dt>Category</dt><dd>Coach service</dd></div></dl>
+        <div class="qr"><div><dt style="font-size:11px;letter-spacing:.14em;color:var(--dim)">BOOKING REFERENCE</dt><b style="letter-spacing:.18em">WAKAPOINT</b></div></div>
+      </div></div>
+    </div>
+  </section>
+  <section class="cta-band rv"><div class="cta-in glass corners"><h2 class="grad-text">Ready when you are.</h2><p>Find your next journey and secure your seat in minutes.</p><a class="btn btn-primary btn-lg" href="{% url 'bookings:search_trips' %}">Book Your Journey <span aria-hidden="true">→</span></a></div></section>
+</div>
+{% endblock %}
