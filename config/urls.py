@@ -21,5 +21,7 @@ from dashboard import views as dashboard_views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('dashboard/', dashboard_views.overview, name='admin_dashboard'),
+    path('accounts/', include('accounts.urls')),
+    path('', include('dashboard.urls')),
     path('bookings/', include('bookings.urls')),
 ]

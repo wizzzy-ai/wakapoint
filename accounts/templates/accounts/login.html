@@ -1,0 +1,36 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Log in · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="light-rays auth-light-rays" aria-hidden="true"></div>
+  <div class="auth-layout">
+    <section class="auth-copy">
+      <a class="auth-brand" href="{% url 'dashboard:home' %}">
+        <img class="auth-brand-logo" src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint">
+      </a>
+      <span class="auth-kicker">YOUR JOURNEY, ELEVATED</span>
+      <h1>Every mile,<br><em>made easy.</em></h1>
+      <p>Find your next coach journey, reserve your seat and keep your ticket ready whenever you need it.</p>
+      <div class="auth-proof"><span aria-hidden="true">◇</span><span>Simple booking. Secure travel. One place for every ticket.</span></div>
+    </section>
+    <section class="auth-panel">
+      <span class="auth-panel-label">PASSENGER ACCOUNT</span>
+      <h2>Welcome back</h2>
+      <p class="auth-panel-sub">Sign in to continue with Wakapoint.</p>
+      <form class="auth-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <label class="field" for="{{ form.username.id_for_label }}"><span>Email address</span>{{ form.username }}{{ form.username.errors }}</label>
+        <label class="field" for="{{ form.password.id_for_label }}"><span>Password</span>{{ form.password }}{{ form.password.errors }}</label>
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="btn btn-primary btn-lg" type="submit">Log in <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="auth-switch">New to Wakapoint? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+    </section>
+    <a class="auth-home" href="{% url 'dashboard:home' %}"><span aria-hidden="true">←</span> Back to home</a>
+  </div>
+</div>
+{% endblock %}
