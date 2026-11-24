@@ -1,0 +1,22 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}My bookings & tickets · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="page bookings-page">
+  <div class="bookings-content">
+    <header class="bookings-heading"><div><span class="eyebrow">MY BOOKINGS</span><h1 class="grad-text">Your trips.</h1><p>Manage reservations, open your digital tickets or review your travel plans.</p></div><a class="btn btn-primary" href="{% url 'bookings:search_trips' %}">Find a Trip <span aria-hidden="true">→</span></a></header>
+    <div class="bookings-list" id="tickets">
+      {% for booking in upcoming_bookings %}
+        {% include 'bookings/booking_card.html' with booking=booking %}
+      {% endfor %}
+      {% for booking in past_bookings %}
+        {% include 'bookings/booking_card.html' with booking=booking %}
+      {% endfor %}
+      {% if not upcoming_bookings and not past_bookings %}
+        <div class="empty"><div class="ico" aria-hidden="true">▣</div><h3>No bookings yet</h3><p>Find a route and reserve your seat. Your tickets will be saved here.</p><a class="btn btn-primary" href="{% url 'bookings:search_trips' %}">Find a Trip</a></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

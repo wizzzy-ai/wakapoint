@@ -1,0 +1,50 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Book a trip · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="page book-page">
+  <div class="page-head"><span class="eyebrow">Book a Trip</span><h1 class="grad-text">Find your journey.</h1><p>Search by departure, destination and date, then choose a trip to see its details and seats.</p></div>
+  <form class="searchbar glass corners compact" method="get" action="{% url 'bookings:search_trips' %}">
+    <label class="sf"><span>From</span>{{ form.origin }}</label>
+    <span class="swap" aria-hidden="true">↔</span>
+    <label class="sf"><span>To</span>{{ form.destination }}</label>
+    <label class="sf"><span>Date</span><input type="date" name="travel_date" min="{% now 'Y-m-d' %}" value="{{ request.GET.travel_date|default:'' }}"></label>
+    <label class="sf"><span>Passengers</span><input type="number" name="passengers" min="1" max="6" value="{{ passengers|default:1 }}" required></label>
+    <button class="btn btn-primary btn-lg" type="submit">Search trips <span aria-hidden="true">→</span></button>
+  </form>
+  {% if form.errors %}<div class="form-errors" role="alert">{{ form.errors }}</div>{% endif %}
+  {% if schedules is not None %}
+    <div class="filters"><span class="result-count">{{ schedules|length }} trip{{ schedules|length|pluralize }} found</span></div>
+    {% if schedules %}
+      <div class="trips">
+        {% for schedule in schedules %}
+          <article class="trip rv" data-tilt-card data-tilt-rotate-amplitude="2.4" data-tilt-scale-on-hover="1.006" data-tilt-glare="0" data-tilt-shadow="0.12">
+            <div class="trip-cover">
+              <img src="{{ schedule.destination_image.image }}" alt="{{ schedule.destination_image.alt }}" loading="lazy" decoding="async">
+              <span class="trip-cover-route">{{ schedule.route.origin }} <span aria-hidden="true">→</span> {{ schedule.route.destination }}</span>
+              {% if schedule.is_demo %}<span class="trip-cover-demo">DEMO</span>{% endif %}
+              {% if schedule.destination_image.credit %}<a class="trip-cover-credit" href="{{ schedule.destination_image.credit_url }}" target="_blank" rel="noopener noreferrer">{{ schedule.destination_image.credit }}</a>{% endif %}
+            </div>
+            <div class="trip-route">
+              <div class="t-time"><b>{{ schedule.departure_time|time:"H:i" }}</b><span>{{ schedule.route.origin }}</span></div>
+              <div class="t-line"><span>{{ schedule.route.duration_estimate }}</span><i></i><span>{{ schedule.bus.get_bus_type_display }}</span></div>
+              <div class="t-time r"><b>{% if schedule.arrival_time %}{{ schedule.arrival_time|time:"H:i" }}{% else %}—{% endif %}</b><span>{{ schedule.route.destination }}</span></div>
+            </div>
+            <div class="trip-meta"><span class="chip info plain">{{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</span><span>{{ schedule.departure_date|date:"D, j M Y" }}</span></div>
+            <div class="seatbar {% if schedule.available_seats <= 6 %}low{% endif %}"><span><b>{{ schedule.available_seats }}</b> of {{ schedule.bus.total_seats }} seats available</span><div class="bar"><i style="--w:{% widthratio schedule.available_seats schedule.bus.total_seats 100 %}%"></i></div></div>
+            <div class="trip-fare"><small>Fare</small><b>₦{{ schedule.fare|floatformat:0 }}</b><small>per seat</small></div>
+            <div class="trip-actions"><a class="btn btn-sm btn-primary" href="{% url 'bookings:book_schedule' schedule.id %}?passengers={{ passengers|default:1 }}">Select Seats</a></div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty"><div class="ico" aria-hidden="true">⌕</div><h3>No trips match your search</h3><p>Try another date or check the departure and destination names.</p></div>
+    {% endif %}
+  {% else %}
+    <div class="empty"><div class="ico" aria-hidden="true">⌕</div><h3>Search available departures</h3><p>Enter your departure and destination to see live schedules and fares.</p></div>
+  {% endif %}
+</div>
+<script src="{% static 'dashboard/nexora/js/tilted-card.js' %}?v=20261123-flip3" defer></script>
+{% endblock %}
