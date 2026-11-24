@@ -2,33 +2,75 @@ from django import forms
 from django.utils import timezone
 
 
+NIGERIAN_STATES = (
+    ('Umuahia', 'Abia — Umuahia'),
+    ('Yola', 'Adamawa — Yola'),
+    ('Uyo', 'Akwa Ibom — Uyo'),
+    ('Awka', 'Anambra — Awka'),
+    ('Bauchi', 'Bauchi — Bauchi'),
+    ('Yenagoa', 'Bayelsa — Yenagoa'),
+    ('Makurdi', 'Benue — Makurdi'),
+    ('Maiduguri', 'Borno — Maiduguri'),
+    ('Calabar', 'Cross River — Calabar'),
+    ('Asaba', 'Delta — Asaba'),
+    ('Abakaliki', 'Ebonyi — Abakaliki'),
+    ('Benin City', 'Edo — Benin City'),
+    ('Ado-Ekiti', 'Ekiti — Ado-Ekiti'),
+    ('Enugu', 'Enugu — Enugu'),
+    ('Abuja', 'Federal Capital Territory — Abuja'),
+    ('Gombe', 'Gombe — Gombe'),
+    ('Owerri', 'Imo — Owerri'),
+    ('Dutse', 'Jigawa — Dutse'),
+    ('Kaduna', 'Kaduna — Kaduna'),
+    ('Kano', 'Kano — Kano'),
+    ('Katsina', 'Katsina — Katsina'),
+    ('Birnin Kebbi', 'Kebbi — Birnin Kebbi'),
+    ('Lokoja', 'Kogi — Lokoja'),
+    ('Ilorin', 'Kwara — Ilorin'),
+    ('Lagos', 'Lagos — Lagos'),
+    ('Lafia', 'Nasarawa — Lafia'),
+    ('Minna', 'Niger — Minna'),
+    ('Abeokuta', 'Ogun — Abeokuta'),
+    ('Akure', 'Ondo — Akure'),
+    ('Osogbo', 'Osun — Osogbo'),
+    ('Ibadan', 'Oyo — Ibadan'),
+    ('Jos', 'Plateau — Jos'),
+    ('Port Harcourt', 'Rivers — Port Harcourt'),
+    ('Sokoto', 'Sokoto — Sokoto'),
+    ('Jalingo', 'Taraba — Jalingo'),
+    ('Damaturu', 'Yobe — Damaturu'),
+    ('Gusau', 'Zamfara — Gusau'),
+)
+
+
 class TripSearchForm(forms.Form):
-    origin = forms.CharField(
-        max_length=100,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Departure city'})
+    origin = forms.ChoiceField(
+        choices=(('', 'Select a state'),) + NIGERIAN_STATES,
+        widget=forms.Select(attrs={'aria-label': 'Departure state'})
     )
-    destination = forms.CharField(
-        max_length=100,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Destination city'})
+    destination = forms.ChoiceField(
+        choices=(('', 'Select a state'),) + NIGERIAN_STATES,
+        widget=forms.Select(attrs={'aria-label': 'Destination state'})
     )
     travel_date = forms.DateField(
+        required=False,
         widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'})
+    )
+    passengers = forms.IntegerField(
+        required=False, min_value=1, max_value=6, initial=1,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 6})
     )
 
     def clean_travel_date(self):
         travel_date = self.cleaned_data['travel_date']
-        if travel_date < timezone.localdate():
+        if travel_date and travel_date < timezone.localdate():
             raise forms.ValidationError("Travel date cannot be in the past.")
         return travel_date
 
 
 class BookingCreateForm(forms.Form):
-    seats_booked = forms.IntegerField(
-        min_value=1,
-        max_value=10,
-        initial=1,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1})
-    )
+    seats_booked = forms.IntegerField(min_value=1, max_value=6, widget=forms.HiddenInput())
+    seat_numbers = forms.CharField(widget=forms.HiddenInput())
     passenger_name = forms.CharField(
         max_length=150,
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Primary passenger full name'})

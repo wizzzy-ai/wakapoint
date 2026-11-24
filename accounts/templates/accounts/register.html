@@ -1,0 +1,35 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Create an account · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="light-rays auth-light-rays" aria-hidden="true"></div>
+  <div class="auth-layout">
+    <section class="auth-copy">
+      <a class="auth-brand" href="{% url 'dashboard:home' %}">
+        <img class="auth-brand-logo" src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint">
+      </a>
+      <span class="auth-kicker">TRAVEL STARTS HERE</span>
+      <h1>Your next trip<br><em>is closer.</em></h1>
+      <p>Create your passenger account to find routes, choose your seat and keep every ticket close at hand.</p>
+      <div class="auth-proof"><span aria-hidden="true">↗</span><span>One account for smoother journeys across Nigeria.</span></div>
+    </section>
+    <section class="auth-panel">
+      <span class="auth-panel-label">JOIN WAKAPOINT</span>
+      <h2>Create your account</h2>
+      <p class="auth-panel-sub">A few details, then you’re ready to find your trip.</p>
+      <form class="auth-form" method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <label class="field" for="{{ field.id_for_label }}"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+        {% endfor %}
+        <button class="btn btn-primary btn-lg" type="submit">Create account <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+    </section>
+    <a class="auth-home" href="{% url 'dashboard:home' %}"><span aria-hidden="true">←</span> Back to home</a>
+  </div>
+</div>
+{% endblock %}

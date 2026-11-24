@@ -14,4 +14,10 @@ urlpatterns = [
         name="toggle_payment",
     ),
     path("report/", views.booking_report, name="report"),
+app_name = 'dashboard'
+
+urlpatterns = [
+    path('', views.home, name='home'),
+    path('dashboard/', views.overview, name='overview'),
+    path('dashboard/admin/', views.admin_overview, name='admin_overview'),
 ]

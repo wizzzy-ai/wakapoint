@@ -1,0 +1,44 @@
+:root { --brand-ink: #142b3b; --brand-green: #147d64; --brand-mint: #e8f5ef; --brand-muted: #60717c; }
+#header { background: var(--brand-ink); color: #fff; }
+#branding h1, #branding h1 a:link, #branding h1 a:visited { color: #fff; }
+#site-name { font-size: 19px; font-weight: 750; letter-spacing: -.035em; }
+#site-name a { color: #fff; text-decoration: none; }
+#site-name span { color: #80d3ad; }
+#nav-global { display: flex; align-items: center; }
+.dashboard-link { color: #d9eee5; font-weight: 650; padding: 7px 12px; text-decoration: none; }
+.dashboard-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+#user-tools { color: #d9e4e9; }
+.ops-dashboard { max-width: 1440px; margin: 0 auto; }
+.dashboard-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin: 10px 0 26px; }
+.dashboard-heading h1 { margin: 4px 0 7px; color: var(--brand-ink); font-size: 30px; letter-spacing: -.04em; }
+.eyebrow { margin: 0 0 6px; color: var(--brand-green); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.muted, .metric-note { color: var(--brand-muted); }
+.primary-action { white-space: nowrap; background: var(--brand-green); color: #fff !important; border-radius: 7px; padding: 12px 16px; text-decoration: none; font-weight: 700; }
+.primary-action:hover { background: #0d674f; }
+.metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.metric-card, .data-panel { background: #fff; border: 1px solid #e1e9e7; border-radius: 10px; box-shadow: 0 3px 12px rgba(20,43,59,.035); }
+.metric-card { min-height: 118px; display: flex; flex-direction: column; align-items: flex-start; padding: 18px; }
+.metric-label { color: var(--brand-muted); font-size: 12px; font-weight: 650; }
+.metric-card strong { color: var(--brand-ink); font-size: 27px; letter-spacing: -.04em; margin: 8px 0 5px; }
+.metric-card a, .panel-heading a, .data-panel td a { color: var(--brand-green); font-weight: 650; text-decoration: none; }
+.metric-card a, .metric-note { margin-top: auto; font-size: 11px; }
+.dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.data-panel { min-width: 0; overflow: hidden; }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 18px 13px; }
+.panel-heading h2 { color: var(--brand-ink); font-size: 17px; margin: 0; }
+.panel-heading a { font-size: 12px; white-space: nowrap; }
+.table-scroll { overflow-x: auto; }
+.data-panel table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-panel th { background: #f5f8f7; color: var(--brand-muted); font-size: 10px; text-align: left; text-transform: uppercase; letter-spacing: .06em; }
+.data-panel th, .data-panel td { border-top: 1px solid #edf1ef; padding: 11px 12px; vertical-align: middle; }
+.data-panel td { color: #334653; }
+.status-pill { display: inline-block; border-radius: 20px; padding: 4px 8px; background: #eef2f4; font-size: 10px; white-space: nowrap; }
+.status-confirmed { color: #126548; background: #e8f5ef; }
+.status-cancelled { color: #a3423d; background: #faecea; }
+.status-completed { color: #355ba0; background: #edf2fd; }
+.sub-cell { display: block; color: var(--brand-muted); font-size: 10px; margin-top: 3px; }
+.empty-state { color: var(--brand-muted); padding: 4px 18px 18px; font-size: 13px; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.quick-links a { border: 1px solid #dce8e3; background: var(--brand-mint); color: var(--brand-green); padding: 9px 12px; border-radius: 7px; text-decoration: none; font-size: 12px; font-weight: 700; }
+@media (max-width: 900px) { .dashboard-columns { grid-template-columns: 1fr; } }
+@media (max-width: 650px) { .dashboard-heading { align-items: flex-start; flex-direction: column; } .dashboard-heading h1 { font-size: 24px; } .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .metric-card { min-height: 110px; padding: 13px; } .metric-card strong { font-size: 22px; } }

@@ -1,101 +1,72 @@
 from django import forms
-from django.contrib.auth import get_user_model, password_validation
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.password_validation import validate_password
+
+from .models import User
 
 
-User = get_user_model()
+class PassengerAuthenticationForm(AuthenticationForm):
+    username = forms.EmailField(
+        label='Email address',
+        widget=forms.EmailInput(attrs={
+            'autocomplete': 'email',
+            'autofocus': True,
+            'class': 'form-control',
+        }),
+    )
 
 
 class PassengerRegistrationForm(forms.ModelForm):
-    password = forms.CharField(
-        label="Password",
-        min_length=8,
-        strip=False,
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+    password1 = forms.CharField(
+        label='Password',
+        widget=forms.PasswordInput(attrs={
+            'autocomplete': 'new-password',
+            'class': 'form-control',
+        }),
     )
-    password_confirm = forms.CharField(
-        label="Confirm password",
-        min_length=8,
-        strip=False,
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+    password2 = forms.CharField(
+        label='Confirm password',
+        widget=forms.PasswordInput(attrs={
+            'autocomplete': 'new-password',
+            'class': 'form-control',
+        }),
     )
 
     class Meta:
         model = User
-        fields = ("full_name", "email", "phone")
+        fields = ('full_name', 'email', 'phone')
         widgets = {
-            "full_name": forms.TextInput(attrs={"class": "form-control"}),
-            "email": forms.EmailInput(attrs={"class": "form-control"}),
-            "phone": forms.TextInput(attrs={"class": "form-control"}),
+            'full_name': forms.TextInput(attrs={
+                'autocomplete': 'name',
+                'class': 'form-control',
+            }),
+            'email': forms.EmailInput(attrs={
+                'autocomplete': 'email',
+                'class': 'form-control',
+            }),
+            'phone': forms.TelInput(attrs={
+                'autocomplete': 'tel',
+                'class': 'form-control',
+            }),
         }
 
-    def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("An account with this email already exists.")
-        return email
-
-    def clean_password(self):
-        password = self.cleaned_data["password"]
-        if len(password) < 8:
-            raise forms.ValidationError("Password must be at least 8 characters.")
-        password_validation.validate_password(password)
+    def clean_password1(self):
+        password = self.cleaned_data['password1']
+        validate_password(password, self.instance)
         return password
 
-    def clean(self):
-        cleaned_data = super().clean()
-        password = cleaned_data.get("password")
-        password_confirm = cleaned_data.get("password_confirm")
-        if password and password_confirm and password != password_confirm:
-            self.add_error("password_confirm", "Passwords do not match.")
-        return cleaned_data
+    def clean_password2(self):
+        password1 = self.cleaned_data.get('password1')
+        password2 = self.cleaned_data.get('password2')
+        if password1 and password2 and password1 != password2:
+            raise forms.ValidationError('The passwords do not match.')
+        return password2
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.username = self.cleaned_data["email"]
-        user.role = "PASSENGER"
-        user.set_password(self.cleaned_data["password"])
+        user.username = user.email
+        user.role = 'PASSENGER'
+        user.set_password(self.cleaned_data['password1'])
         if commit:
             user.save()
         return user
-
-
-class LoginForm(forms.Form):
-    identifier = forms.CharField(
-        label="Email or username",
-        widget=forms.TextInput(attrs={"class": "form-control"}),
-    )
-    password = forms.CharField(
-        widget=forms.PasswordInput(attrs={"class": "form-control"})
-    )
-
-
-class PasswordResetRequestForm(forms.Form):
-    email = forms.EmailField(
-        widget=forms.EmailInput(attrs={"class": "form-control"})
-    )
-
-
-class AdminPasswordResetForm(forms.Form):
-    email = forms.EmailField(
-        widget=forms.EmailInput(attrs={"class": "form-control"})
-    )
-    new_password = forms.CharField(
-        min_length=8,
-        strip=False,
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
-    )
-    new_password_confirm = forms.CharField(
-        min_length=8,
-        strip=False,
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
-    )
-
-    def clean(self):
-        cleaned_data = super().clean()
-        password = cleaned_data.get("new_password")
-        confirmation = cleaned_data.get("new_password_confirm")
-        if password and confirmation and password != confirmation:
-            self.add_error("new_password_confirm", "Passwords do not match.")
-        if password:
-            password_validation.validate_password(password)
-        return cleaned_data

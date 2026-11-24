@@ -1,0 +1,103 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Passenger dashboard · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+  <div class="dashboard-layout">
+    <aside class="dashboard-sidebar" aria-label="Passenger dashboard navigation">
+      <a class="dashboard-brand" href="{% url 'dashboard:home' %}" aria-label="Wakapoint home">
+        <img class="dashboard-brand-logo" src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint">
+        <span><small>PASSENGER PORTAL</small></span>
+      </a>
+      <div class="sidebar-label">YOUR ACCOUNT</div>
+      <nav class="dashboard-links">
+        <a class="active" aria-current="page" href="{% url 'dashboard:overview' %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></a>
+        <a href="{% url 'bookings:search_trips' %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 17.5h16M6.5 17.5V7.8c0-1.3 1-2.3 2.3-2.3h6.4c1.3 0 2.3 1 2.3 2.3v9.7M8.5 17.5v2m7-2v2M8 9h8M8 12h8"/><circle cx="8.5" cy="15" r=".7" fill="currentColor"/><circle cx="15.5" cy="15" r=".7" fill="currentColor"/></svg><span>Book a Trip</span></a>
+        <a href="{% url 'bookings:booking_history' %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6.5h14v14H5zM8 3.5v6m8-6v6M5 10h14M8 14h3m2 0h3m-8 3h3"/></svg><span>My Bookings</span>{% if bookings %}<small>{{ bookings|length }}</small>{% endif %}</a>
+        <a href="{% url 'bookings:booking_history' %}#tickets"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4.5h14v15H5zM8 8h8M8 11.5h5M8 15h8"/><path d="M16 13.5v3"/></svg><span>My Tickets</span></a>
+        <a href="{% url 'accounts:profile' %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.5 3.3-5.3 7.5-5.3s6.7 1.8 7.5 5.3"/></svg><span>My Profile</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-help"><span class="eyebrow">HERE TO HELP</span><p>Need help with your booking?</p><a href="mailto:support@wakapoint.example">Contact support <span aria-hidden="true">↗</span></a></div>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dashboard-logout" type="submit"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5v16h5m4-4 4-4-4-4m4 4H9"/></svg><span>Log out</span></button></form>
+      </div>
+    </aside>
+
+    <main class="dashboard-main">
+      <header class="dashboard-header">
+        <div><span class="eyebrow">PASSENGER DASHBOARD</span><h1>Welcome back, {{ user.full_name|default:user.email }}.</h1><p>Your next journey is just a few steps away.</p></div>
+        <a class="dashboard-profile" href="{% url 'accounts:profile' %}" aria-label="Open your profile"><span class="dashboard-avatar">{{ user.full_name|default:user.email|slice:":1"|upper }}</span><span><b>{{ user.full_name|default:user.email }}</b><small>Passenger account</small></span><span class="profile-chevron" aria-hidden="true">⌄</span></a>
+      </header>
+
+      <section class="dashboard-welcome" aria-labelledby="trip-search-title">
+        <div class="search-intro"><span class="eyebrow">TRAVEL, MADE SIMPLE</span><h2 id="trip-search-title">Where would you like to go?</h2><p>Find your route, choose your seat and travel with confidence.</p></div>
+        <form class="dashboard-search" method="get" action="{% url 'bookings:search_trips' %}">
+          <label><span>Departure</span><input name="origin" placeholder="e.g. Lagos" autocomplete="address-level2" required></label>
+          <label><span>Destination</span><input name="destination" placeholder="e.g. Abuja" autocomplete="address-level2" required></label>
+          <label><span>Travel date</span><input name="travel_date" type="date" min="{% now 'Y-m-d' %}"></label>
+          <label><span>Passengers</span><input name="passengers" type="number" min="1" max="6" value="1" required></label>
+          <button class="btn btn-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg>Search trips</button>
+        </form>
+        <div class="dashboard-coach-art" aria-hidden="true">
+          <svg viewBox="0 0 260 132" fill="none">
+            <path class="coach-road" d="M8 113C51 88 85 126 128 101c39-23 72 1 124-26"/>
+            <path class="coach-road-dash" d="M8 113C51 88 85 126 128 101c39-23 72 1 124-26"/>
+            <path class="coach-shadow" d="M41 101h170"/>
+            <path class="coach-body" d="M53 36c0-8 6-14 14-14h111c9 0 16 6 18 15l8 42c2 11-6 21-17 21H63c-11 0-18-9-16-20l6-44Z"/>
+            <path class="coach-windshield" d="M181 31h-25v26h39l-4-18c-1-5-5-8-10-8Z"/>
+            <path class="coach-window" d="M127 31h22v26h-22zm-30 0h22v26H97zm-28 0h20v26H68c-2 0-3-2-3-4l2-16c0-4 1-6 2-6Z"/>
+            <path class="coach-detail" d="M68 65h111m-111 8h94m-94 8h82m-42-24v24m30-24v24"/>
+            <path class="coach-door" d="M155 62v34m22-34v34m-22-17h22"/>
+            <path class="coach-light" d="m194 64 8 2m-9 22 8-2"/>
+            <circle class="coach-wheel" cx="83" cy="97" r="9"/><circle class="coach-hub" cx="83" cy="97" r="3"/>
+            <circle class="coach-wheel" cx="180" cy="97" r="9"/><circle class="coach-hub" cx="180" cy="97" r="3"/>
+            <circle class="coach-route-dot" cx="31" cy="70" r="5"/><path class="coach-route-line" d="M31 78v13"/>
+          </svg>
+        </div>
+      </section>
+
+      <section class="dashboard-stats dashboard-stats-four" aria-label="Your travel summary">
+        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v15H5zM8 3v5m8-5v5M5 10h14M8 14h3m2 0h3"/></svg></span><small>Total bookings</small><b class="dashboard-count" data-count-to="{{ bookings|length }}" aria-label="{{ bookings|length }}">{{ bookings|length }}</b><span class="stat-caption">All your reservations</span></article>
+        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><small>Upcoming trips</small><b class="dashboard-count" data-count-to="{{ upcoming|length }}" aria-label="{{ upcoming|length }}">{{ upcoming|length }}</b><span class="stat-caption">Confirmed journeys ahead</span></article>
+        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5"/><circle cx="12" cy="12" r="9"/></svg></span><small>Completed trips</small><b class="dashboard-count" data-count-to="{{ completed_count }}" aria-label="{{ completed_count }}">{{ completed_count }}</b><span class="stat-caption">Journeys completed</span></article>
+        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><small>Cancelled bookings</small><b class="dashboard-count" data-count-to="{{ cancelled_count }}" aria-label="{{ cancelled_count }}">{{ cancelled_count }}</b><span class="stat-caption">Cancelled reservations</span></article>
+      </section>
+
+      {% if upcoming %}
+        {% with next_trip=upcoming.0 %}
+        <section class="dashboard-section">
+          <div class="dashboard-section-head"><div><span class="eyebrow">UP NEXT</span><h2>Your upcoming journey</h2></div><a href="{% url 'bookings:booking_history' %}">All bookings <span aria-hidden="true">→</span></a></div>
+          <article class="journey-card">
+            <div class="journey-route-block"><span class="journey-date">{{ next_trip.schedule.departure_date|date:"D, j M Y" }}</span><div class="journey-route"><div><small>FROM</small><b>{{ next_trip.schedule.route.origin }}</b></div><span class="journey-line" aria-hidden="true"><i></i><b>›</b></span><div><small>TO</small><b>{{ next_trip.schedule.route.destination }}</b></div></div></div>
+            <div class="journey-details"><div><small>DEPARTURE</small><b>{{ next_trip.schedule.departure_time|time:"H:i" }}</b></div><div><small>YOUR COACH</small><b>{{ next_trip.schedule.bus.name_or_plate }}</b><span>{{ next_trip.schedule.bus.get_bus_type_display }}</span></div><div><small>SEAT{% if next_trip.seats_booked != 1 %}S{% endif %}</small><b>{% for seat in next_trip.seat_reservations.all %}{{ seat.seat_number|stringformat:'02d' }}{% if not forloop.last %}, {% endif %}{% empty %}{{ next_trip.seats_booked }}{% endfor %}</b></div></div>
+            <div class="journey-card-action"><span class="chip ok">{{ next_trip.get_status_display }}</span><a class="btn btn-primary" href="{% url 'bookings:ticket_detail' next_trip.booking_ref %}">View ticket <span aria-hidden="true">→</span></a></div>
+          </article>
+        </section>
+        {% endwith %}
+      {% else %}
+        <section class="dashboard-section">
+          <div class="dashboard-section-head"><div><span class="eyebrow">YOUR NEXT DEPARTURE</span><h2>Upcoming journey</h2></div></div>
+          <div class="journey-empty"><span class="journey-empty-icon" aria-hidden="true">✦</span><div><b>No upcoming journeys</b><p>When you book a trip, its details will be ready here.</p></div><a href="{% url 'bookings:search_trips' %}">Explore trips <span aria-hidden="true">→</span></a></div>
+        </section>
+      {% endif %}
+
+      <section class="dashboard-section recent-section">
+        <div class="dashboard-section-head"><div><span class="eyebrow">RECENT ACTIVITY</span><h2>Recent bookings</h2></div>{% if bookings %}<a href="{% url 'bookings:booking_history' %}">View all bookings <span aria-hidden="true">→</span></a>{% endif %}</div>
+        {% if recent_bookings %}
+          <div class="recent-table-wrap"><table class="recent-table"><thead><tr><th>Booking reference</th><th>Journey</th><th>Travel date</th><th>Total fare</th><th>Status</th><th><span class="sr-only">Ticket</span></th></tr></thead><tbody>
+            {% for booking in recent_bookings %}
+              <tr><td><b class="booking-ref">{{ booking.booking_ref }}</b></td><td>{{ booking.schedule.route.origin }} <span class="table-arrow">→</span> {{ booking.schedule.route.destination }}</td><td>{{ booking.schedule.departure_date|date:"D, j M Y" }}</td><td>₦{{ booking.total_amount|floatformat:2 }}</td><td><span class="chip {% if booking.status == 'CONFIRMED' %}ok{% elif booking.status == 'CANCELLED' %}bad{% else %}info{% endif %}">{{ booking.get_status_display }}</span></td><td><a class="table-action" href="{% url 'bookings:ticket_detail' booking.booking_ref %}" aria-label="Open ticket {{ booking.booking_ref }}">→</a></td></tr>
+            {% endfor %}
+          </tbody></table></div>
+        {% else %}
+          <div class="dash-empty"><span class="empty-mark" aria-hidden="true">N</span><span class="eyebrow">YOUR JOURNEY STARTS HERE</span><h2>No bookings yet</h2><p>Search scheduled trips, reserve your seats and your tickets will appear here.</p><a class="btn btn-primary" href="{% url 'bookings:search_trips' %}">Find a trip <span aria-hidden="true">→</span></a></div>
+        {% endif %}
+      </section>
+      <footer class="dashboard-foot"><span>WAKAPOINT <i></i> Travel with confidence.</span><a href="mailto:support@wakapoint.example">Support</a></footer>
+    </main>
+  </div>
+</div>
+<script src="{% static 'dashboard/nexora/js/count-up.js' %}" defer></script>
+{% endblock %}
