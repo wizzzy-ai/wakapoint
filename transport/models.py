@@ -50,9 +50,12 @@ class Schedule(models.Model):
 
     @property
     def available_seats(self):
-        booked = self.bookings.filter(status='CONFIRMED').aggregate(
-            total=Sum('seats_booked')
-        )['total'] or 0
+        if hasattr(self, 'confirmed_seats_booked'):
+            booked = self.confirmed_seats_booked
+        else:
+            booked = self.bookings.filter(status='CONFIRMED').aggregate(
+                total=Sum('seats_booked')
+            )['total'] or 0
         return max(0, self.bus.total_seats - booked)
 
     def __str__(self):

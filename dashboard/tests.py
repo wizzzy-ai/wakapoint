@@ -4,6 +4,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import User
+from bookings.models import Booking
 from transport.models import Bus, Route, Schedule
 
 
@@ -20,8 +22,6 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'class="light-rays site-light-rays"')
         self.assertContains(response, 'type="module"')
         self.assertContains(response, 'dashboard/nexora/js/home-scene.js')
-        self.assertContains(response, 'id="hero-globe"')
-        self.assertContains(response, 'dashboard/nexora/js/globe-study-04.js')
         self.assertNotContains(response, 'THE JOURNEY, SIMPLIFIED')
         self.assertNotContains(response, 'react')
         self.assertContains(response, 'name="origin"')
@@ -76,6 +76,9 @@ class HomePageTests(TestCase):
         self.assertContains(login_page, 'class="light-rays auth-light-rays"')
         self.assertContains(register_page, 'class="light-rays auth-light-rays"')
         self.assertContains(login_page, 'dashboard/nexora/js/site-light-rays.js')
+        self.assertContains(login_page, 'data-password-toggle')
+        self.assertContains(login_page, 'accounts/password-visibility.js')
+        self.assertContains(register_page, 'data-password-toggle', count=2)
         self.assertNotContains(login_page, 'home-scene.js')
 
     def test_booking_search_uses_sitewide_light_rays(self):
@@ -93,3 +96,159 @@ class HomePageTests(TestCase):
             f"{reverse('accounts:login')}?next={reverse('dashboard:overview')}",
             fetch_redirect_response=False,
         )
+
+
+class AdminDashboardTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin@example.com',
+            email='admin@example.com',
+            password='SecurePass123!',
+            full_name='Operations Admin',
+            phone='08000000000',
+            role='ADMIN',
+        )
+        self.passenger = User.objects.create_user(
+            username='passenger@example.com',
+            email='passenger@example.com',
+            password='SecurePass123!',
+            full_name='Test Passenger',
+            phone='08000000001',
+            role='PASSENGER',
+        )
+        self.route = Route.objects.create(
+            origin='Lagos',
+            destination='Abuja',
+            duration_estimate='11 hours',
+        )
+        self.bus = Bus.objects.create(
+            name_or_plate='ADMIN-REPORT-TEST',
+            total_seats=36,
+        )
+        self.schedule = Schedule.objects.create(
+            route=self.route,
+            bus=self.bus,
+            departure_date=timezone.localdate(),
+            departure_time='23:59',
+            fare='25000.00',
+        )
+
+    def test_admin_dashboard_includes_required_operations_kpis(self):
+        Booking.objects.create(
+            passenger=self.passenger,
+            schedule=self.schedule,
+            seats_booked=1,
+            total_amount='25000.00',
+            status='CONFIRMED',
+            payment_status='PAID',
+        )
+        Booking.objects.create(
+            passenger=self.passenger,
+            schedule=self.schedule,
+            seats_booked=1,
+            total_amount='10000.00',
+            status='CONFIRMED',
+            payment_status='PENDING',
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(reverse('dashboard:admin_overview'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['counts']['today_departures'], 1)
+        self.assertEqual(response.context['counts']['routes'], 1)
+        self.assertEqual(response.context['confirmed_revenue'], 35000)
+
+    def test_admin_dashboard_links_to_custom_transport_management(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(reverse('dashboard:admin_overview'))
+
+        self.assertContains(
+            response,
+            f'href="{reverse("transport:management_home")}"',
+        )
+        self.assertContains(response, 'Open transport management')
+
+    def test_admin_booking_report_filters_by_booking_date(self):
+        Booking.objects.create(
+            passenger=self.passenger,
+            schedule=self.schedule,
+            seats_booked=1,
+            total_amount='25000.00',
+            status='CONFIRMED',
+            payment_status='PAID',
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(reverse('dashboard:admin_booking_report'), {
+            'start_date': timezone.localdate().isoformat(),
+            'end_date': timezone.localdate().isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['booking_count'], 1)
+        self.assertContains(response, 'ADMIN')
+
+    def test_admin_booking_report_without_filters_returns_all_bookings(self):
+        Booking.objects.create(
+            passenger=self.passenger,
+            schedule=self.schedule,
+            seats_booked=1,
+            total_amount='25000.00',
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(reverse('dashboard:admin_booking_report'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['booking_count'], 1)
+
+    def test_admin_booking_report_paginates_without_dropping_filtered_bookings(self):
+        for _ in range(51):
+            Booking.objects.create(
+                passenger=self.passenger,
+                schedule=self.schedule,
+                seats_booked=1,
+                total_amount='25000.00',
+            )
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse('dashboard:admin_booking_report'),
+            {'page': 2},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['booking_count'], 51)
+        self.assertEqual(len(response.context['bookings']), 1)
+        self.assertContains(response, 'Page 2 of 2')
+
+    def test_admin_booking_report_rejects_reversed_date_range(self):
+        self.client.force_login(self.admin)
+        today = timezone.localdate()
+
+        response = self.client.get(reverse('dashboard:admin_booking_report'), {
+            'start_date': (today + timedelta(days=1)).isoformat(),
+            'end_date': today.isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['booking_count'], 0)
+        self.assertTrue(response.context['form'].has_error('end_date'))
+
+    def test_staff_passenger_cannot_access_django_admin_models(self):
+        staff_passenger = User.objects.create_user(
+            username='staff-passenger@example.com',
+            email='staff-passenger@example.com',
+            password='SecurePass123!',
+            full_name='Staff Passenger',
+            phone='08000000002',
+            role='PASSENGER',
+            is_staff=True,
+        )
+        self.client.force_login(staff_passenger)
+
+        response = self.client.get(reverse('admin:transport_route_changelist'))
+
+        self.assertEqual(response.status_code, 403)

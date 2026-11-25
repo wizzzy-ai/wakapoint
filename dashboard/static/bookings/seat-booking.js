@@ -48,6 +48,7 @@
     }
     details.hidden = false;
     continueButton.hidden = true;
+    continueButton.setAttribute('aria-expanded', 'true');
     details.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   form.addEventListener('submit', event => {
@@ -59,6 +60,7 @@
   if (selected.size === limit) {
     details.hidden = false;
     continueButton.hidden = true;
+    continueButton.setAttribute('aria-expanded', 'true');
   }
   update();
 })();

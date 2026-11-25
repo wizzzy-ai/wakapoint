@@ -1,0 +1,24 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% block management_title %}Transport management{% endblock %} | BascoTech{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 px-lg-5 py-4">
+  <header class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+      <p class="eyebrow mb-1">ADMINISTRATION · FLEET OPERATIONS</p>
+      <h1 class="h2 mb-1">{% block page_heading %}Transport management{% endblock %}</h1>
+      <p class="text-secondary mb-0">{% block page_description %}Manage routes, vehicles, and departures.{% endblock %}</p>
+    </div>
+    <a class="btn btn-outline-light" href="{% url 'dashboard:admin_overview' %}">Operations dashboard</a>
+  </header>
+
+  <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Transport management">
+    <a class="btn btn-outline-light" href="{% url 'transport:management_home' %}">Overview</a>
+    <a class="btn btn-outline-light" href="{% url 'transport:route_list' %}">Routes</a>
+    <a class="btn btn-outline-light" href="{% url 'transport:bus_list' %}">Buses</a>
+    <a class="btn btn-outline-light" href="{% url 'transport:schedule_list' %}">Schedules</a>
+    <a class="btn btn-outline-light" href="{% url 'admin:index' %}">Django Admin</a>
+  </nav>
+
+  {% block management_content %}{% endblock %}
+</div>
+{% endblock %}

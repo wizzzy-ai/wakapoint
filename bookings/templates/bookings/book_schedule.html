@@ -5,9 +5,9 @@
 <div class="page seat-booking-page">
   <a class="muted seat-back" href="{% url 'bookings:search_trips' %}">← Back to trips</a>
   <header class="seat-booking-head"><span class="eyebrow">YOUR JOURNEY · STEP 1 OF 2</span><h1>{{ schedule.route.origin }} <span>→</span> {{ schedule.route.destination }}</h1><p>{{ schedule.departure_date|date:"l, j F Y" }} · {{ schedule.departure_time|time:"H:i" }} · {{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</p></header>
-  {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% if form.non_field_errors or passenger_formset.non_form_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}{{ passenger_formset.non_form_errors }}</div>{% endif %}
   <form method="post" id="seat-booking-form" data-passengers="{{ passenger_count }}" data-fare="{{ schedule.fare }}">
-    {% csrf_token %}{{ form.seats_booked }}{{ form.seat_numbers }}
+    {% csrf_token %}{{ form.seats_booked }}{{ form.seat_numbers }}{{ passenger_formset.management_form }}
     <div class="seat-layout">
       <section class="seat-panel"><div class="seat-panel-head"><div><span class="eyebrow">SELECT YOUR SEATS</span><h2>{{ schedule.bus.total_seats }} seats · {{ passenger_count }} passenger{{ passenger_count|pluralize }}</h2></div><span class="seat-live">{{ schedule.available_seats }} available</span></div>
         <div class="bus-shell"><div class="bus-front"><span>FRONT OF COACH</span><div class="driver-mark">DRIVER</div></div><div class="bus-map" role="group" aria-label="Seat map for {{ schedule.bus.name_or_plate }}">
@@ -16,14 +16,20 @@
         <div class="seat-legend"><span><i class="available-key"></i>Available</span><span><i class="occupied-key"></i>Occupied</span><span><i class="selected-key"></i>Selected</span></div>
       </section>
       <aside class="seat-summary"><span class="eyebrow">BOOKING SUMMARY</span><h2>Your selection</h2><div class="summary-route"><b>{{ schedule.route.origin }}</b><span>→</span><b>{{ schedule.route.destination }}</b></div><dl><div><dt>Departure</dt><dd>{{ schedule.departure_date|date:"j M Y" }} · {{ schedule.departure_time|time:"H:i" }}</dd></div><div><dt>Coach</dt><dd>{{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</dd></div><div><dt>Passengers</dt><dd>{{ passenger_count }}</dd></div><div><dt>Seat numbers</dt><dd id="selected-seat-label">Choose {{ passenger_count }} seat{{ passenger_count|pluralize }}</dd></div><div><dt>Price per seat</dt><dd>₦{{ schedule.fare|floatformat:2 }}</dd></div></dl><div class="seat-total"><span>Total amount</span><b id="seat-total">₦0.00</b></div>
-        <p class="seat-form-error" id="seat-error" role="alert" aria-live="polite"></p><button class="btn btn-primary btn-lg" type="button" id="seat-continue" disabled>Continue to passenger details <span aria-hidden="true">→</span></button>
+        <p class="seat-form-error" id="seat-error" role="alert" aria-live="polite"></p><button class="btn btn-primary btn-lg" type="button" id="seat-continue" aria-controls="passenger-details" aria-expanded="false" disabled>Continue to passenger details <span aria-hidden="true">→</span></button>
         <div class="passenger-details" id="passenger-details" hidden><span class="eyebrow">STEP 2 · PASSENGER DETAILS</span><h3>Who is travelling?</h3>
-          <label class="field"><span>Passenger name</span>{{ form.passenger_name }}{{ form.passenger_name.errors }}</label><label class="field"><span>Phone number</span>{{ form.passenger_phone }}{{ form.passenger_phone.errors }}</label><label class="field"><span>Email address (optional)</span>{{ form.passenger_email }}{{ form.passenger_email.errors }}</label>
+          {% for detail_form in passenger_formset %}
+            <fieldset class="passenger-detail-form"><legend>Passenger {{ forloop.counter }}</legend>
+              <label class="field" for="{{ detail_form.full_name.id_for_label }}"><span>Full name</span>{{ detail_form.full_name }}{{ detail_form.full_name.errors }}</label>
+              <label class="field" for="{{ detail_form.phone.id_for_label }}"><span>Phone number</span>{{ detail_form.phone }}{{ detail_form.phone.errors }}</label>
+              <label class="field" for="{{ detail_form.email.id_for_label }}"><span>Email address (optional)</span>{{ detail_form.email }}{{ detail_form.email.errors }}</label>
+            </fieldset>
+          {% endfor %}
           <p class="summary-confirm">Review your passenger details and selected seats before confirming your reservation.</p><button class="btn btn-primary btn-lg" type="submit">Confirm Booking <span aria-hidden="true">→</span></button>
         </div>
       </aside>
     </div>
   </form>
 </div>
-<script src="{% static 'bookings/seat-booking.js' %}" defer></script>
+<script src="{% static 'bookings/seat-booking.js' %}?v=20261125-booking-flow" defer></script>
 {% endblock %}

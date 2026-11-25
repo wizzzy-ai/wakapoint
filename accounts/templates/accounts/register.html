@@ -23,7 +23,18 @@
       <form class="auth-form" method="post">
         {% csrf_token %}
         {% for field in form %}
-          <label class="field" for="{{ field.id_for_label }}"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+          {% if field.name == 'password1' or field.name == 'password2' %}
+            <div class="field password-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              <div class="password-input-wrap">
+                {{ field }}
+                <button class="password-visibility-toggle" type="button" data-password-toggle aria-controls="{{ field.id_for_label }}" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              {{ field.errors }}
+            </div>
+          {% else %}
+            <label class="field" for="{{ field.id_for_label }}"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>
+          {% endif %}
         {% endfor %}
         <button class="btn btn-primary btn-lg" type="submit">Create account <span aria-hidden="true">→</span></button>
       </form>
@@ -32,4 +43,5 @@
     <a class="auth-home" href="{% url 'dashboard:home' %}"><span aria-hidden="true">←</span> Back to home</a>
   </div>
 </div>
+<script src="{% static 'accounts/password-visibility.js' %}?v=20261125" defer></script>
 {% endblock %}

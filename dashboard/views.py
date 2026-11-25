@@ -1,48 +1,15 @@
-from django.contrib.admin.views.decorators import staff_member_required
-from django.db.models import Sum
-from django.shortcuts import render
-from django.utils import timezone
-
-from accounts.models import User
-from bookings.models import Booking
-from transport.models import Bus, Route, Schedule
-
-
-@staff_member_required
-def overview(request):
-    today = timezone.localdate()
-    bookings = Booking.objects.select_related(
-        'passenger', 'schedule__route', 'schedule__bus'
-    )
-    upcoming_schedules = Schedule.objects.select_related('route', 'bus').filter(
-        departure_date__gte=today, status='SCHEDULED', route__is_active=True,
-        bus__is_active=True,
-    ).order_by('departure_date', 'departure_time')
-
-    return render(request, 'dashboard/overview.html', {
-        'today': today,
-        'counts': {
-            'bookings': Booking.objects.count(),
-            'confirmed': Booking.objects.filter(status='CONFIRMED').count(),
-            'routes': Route.objects.filter(is_active=True).count(),
-            'buses': Bus.objects.filter(is_active=True).count(),
-            'passengers': User.objects.filter(role='PASSENGER').count(),
-        },
-        'paid_revenue': Booking.objects.filter(
-            status='CONFIRMED', payment_status='PAID'
-        ).aggregate(total=Sum('total_amount'))['total'],
-        'recent_bookings': bookings.order_by('-booked_at')[:8],
-        'upcoming_schedules': upcoming_schedules[:8],
-from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
-from django.utils import timezone
+from django.core.paginator import Paginator
+from django.db.models import Q, Sum
+from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import urlencode
 
 from accounts.models import User
 from bookings.forms import TripSearchForm
 from bookings.models import Booking
+from .forms import BookingReportFilterForm
 from transport.destinations import FEATURED_DESTINATION_SPECS, destination_image_for
 from transport.models import Bus, Route, Schedule
 
@@ -146,7 +113,7 @@ def overview(request):
             or (booking.schedule.departure_date == today and booking.schedule.departure_time < current_time)
         ))
     ]
-    return render(request, 'dashboard/overview.html', {
+    return render(request, 'dashboard/passenger_overview.html', {
         'bookings': bookings,
         'upcoming': sorted(
             upcoming,
@@ -169,18 +136,71 @@ def admin_overview(request):
     if not request.user.is_admin_user():
         return redirect('dashboard:overview')
 
+    today = timezone.localdate()
     now = timezone.localtime()
     upcoming_departures = Schedule.objects.filter(
         status='SCHEDULED', bus__is_active=True, route__is_active=True
     ).filter(
         Q(departure_date__gt=now.date())
         | Q(departure_date=now.date(), departure_time__gte=now.time())
-    ).count()
-    return render(request, 'dashboard/admin_overview.html', {
-        'total_bookings': Booking.objects.count(),
-        'upcoming_departures': upcoming_departures,
-        'active_buses': Bus.objects.filter(is_active=True).count(),
-        'registered_passengers': User.objects.filter(role='PASSENGER').count(),
+    ).select_related('route', 'bus').order_by('departure_date', 'departure_time')
+    revenue = Booking.objects.filter(
+        status='CONFIRMED',
+    ).aggregate(total=Sum('total_amount'))['total']
+    return render(request, 'dashboard/overview.html', {
+        'today': today,
+        'counts': {
+            'bookings': Booking.objects.count(),
+            'confirmed': Booking.objects.filter(status='CONFIRMED').count(),
+            'today_departures': Schedule.objects.filter(
+                departure_date=today,
+                status='SCHEDULED',
+                route__is_active=True,
+                bus__is_active=True,
+            ).count(),
+            'routes': Route.objects.filter(is_active=True).count(),
+            'buses': Bus.objects.filter(is_active=True).count(),
+            'passengers': User.objects.filter(role='PASSENGER').count(),
+        },
+        'confirmed_revenue': revenue,
+        'recent_bookings': Booking.objects.select_related(
+            'passenger', 'schedule__route', 'schedule__bus'
+        ).order_by('-booked_at')[:8],
+        'upcoming_schedules': upcoming_departures[:8],
+        'body_route': 'admin',
+    })
+
+
+@login_required
+def admin_booking_report(request):
+    if not request.user.is_admin_user():
+        return redirect('dashboard:overview')
+
+    form = BookingReportFilterForm(request.GET or None)
+    bookings = Booking.objects.select_related(
+        'passenger', 'schedule__route', 'schedule__bus'
+    ).order_by('-booked_at', '-pk')
+    if form.is_valid():
+        start_date = form.cleaned_data.get('start_date')
+        end_date = form.cleaned_data.get('end_date')
+        if start_date:
+            bookings = bookings.filter(booked_at__date__gte=start_date)
+        if end_date:
+            bookings = bookings.filter(booked_at__date__lte=end_date)
+    elif request.GET:
+        bookings = bookings.none()
+    booking_count = bookings.count()
+    paid_revenue = bookings.filter(
+        status='CONFIRMED',
+        payment_status='PAID',
+    ).aggregate(total=Sum('total_amount'))['total']
+    page_obj = Paginator(bookings, 50).get_page(request.GET.get('page'))
+    return render(request, 'dashboard/admin_booking_report.html', {
+        'form': form,
+        'bookings': page_obj.object_list,
+        'page_obj': page_obj,
+        'booking_count': booking_count,
+        'paid_revenue': paid_revenue,
         'is_dashboard': True,
-        'body_route': 'app',
+        'body_route': 'admin',
     })

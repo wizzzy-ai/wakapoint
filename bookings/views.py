@@ -2,14 +2,19 @@ import re
 from datetime import datetime, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.db.models import Q
+from django.db import IntegrityError, transaction
+from django.db.models import Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from transport.destinations import destination_image_for
 from transport.models import Schedule
-from .forms import BookingCreateForm, TripSearchForm
+from .forms import (
+    BookingCreateForm,
+    TripSearchForm,
+    passenger_detail_formset_factory,
+)
 from .models import Booking, PassengerDetail, SeatReservation
 
 CANCELLATION_CUTOFF_HOURS = 2
@@ -42,6 +47,21 @@ def _arrival_time(schedule):
     return (departure + timedelta(hours=int(match.group(1)), minutes=int(match.group(2) or 0))).time()
 
 
+def _render_booking_page(request, schedule, form, passenger_formset, passenger_count):
+    occupied_seats = _occupied_seats(schedule)
+    return render(request, 'bookings/book_schedule.html', {
+        'schedule': schedule,
+        'form': form,
+        'passenger_formset': passenger_formset,
+        'passenger_count': passenger_count,
+        'occupied_seats': occupied_seats,
+        'seat_rows': [
+            list(range(start, min(start + 4, schedule.bus.total_seats + 1)))
+            for start in range(1, schedule.bus.total_seats + 1, 4)
+        ],
+    })
+
+
 def search_trips(request):
     form = TripSearchForm(request.GET or None)
     schedules = None
@@ -53,6 +73,15 @@ def search_trips(request):
 
         schedules = (
             Schedule.objects.select_related('route', 'bus')
+            .annotate(
+                confirmed_seats_booked=Coalesce(
+                    Sum(
+                        'bookings__seats_booked',
+                        filter=Q(bookings__status='CONFIRMED'),
+                    ),
+                    Value(0),
+                )
+            )
             .filter(
                 route__origin__iexact=origin,
                 route__destination__iexact=destination,
@@ -97,15 +126,19 @@ def book_schedule(request, schedule_id):
         bus__is_active=True,
     )
 
-    passenger_count = 1
     if request.method == 'POST':
         try:
             passenger_count = max(1, min(6, int(request.POST.get('seats_booked', 1))))
         except (TypeError, ValueError):
             passenger_count = 1
-    if request.method == 'POST':
         form = BookingCreateForm(request.POST)
-        if form.is_valid():
+        passenger_formset = passenger_detail_formset_factory(passenger_count)(
+            request.POST,
+            prefix='passengers',
+        )
+        form_is_valid = form.is_valid()
+        passenger_details_are_valid = passenger_formset.is_valid()
+        if form_is_valid and passenger_details_are_valid:
             seats_requested = form.cleaned_data['seats_booked']
             try:
                 selected_seats = [int(value) for value in form.cleaned_data['seat_numbers'].split(',') if value]
@@ -117,15 +150,9 @@ def book_schedule(request, schedule_id):
             elif any(n < 1 or n > schedule.bus.total_seats for n in selected_seats):
                 form.add_error(None, 'One or more selected seats are invalid.')
             if form.errors:
-                occupied_seats = _occupied_seats(schedule)
-                return render(request, 'bookings/book_schedule.html', {
-                    'schedule': schedule, 'form': form, 'passenger_count': passenger_count,
-                    'occupied_seats': occupied_seats,
-                    'seat_rows': [list(range(start, min(start + 4, schedule.bus.total_seats + 1))) for start in range(1, schedule.bus.total_seats + 1, 4)],
-                })
-            passenger_name = form.cleaned_data['passenger_name']
-            passenger_phone = form.cleaned_data['passenger_phone']
-            passenger_email = form.cleaned_data['passenger_email']
+                return _render_booking_page(
+                    request, schedule, form, passenger_formset, passenger_count
+                )
 
             try:
                 with transaction.atomic():
@@ -157,12 +184,15 @@ def book_schedule(request, schedule_id):
                         payment_status='PAID',
                     )
 
-                    PassengerDetail.objects.create(
-                        booking=booking,
-                        full_name=passenger_name,
-                        phone=passenger_phone,
-                        email=passenger_email or request.user.email,
-                    )
+                    PassengerDetail.objects.bulk_create([
+                        PassengerDetail(
+                            booking=booking,
+                            full_name=detail.cleaned_data['full_name'],
+                            phone=detail.cleaned_data['phone'],
+                            email=detail.cleaned_data.get('email') or None,
+                        )
+                        for detail in passenger_formset.forms
+                    ])
                     SeatReservation.objects.bulk_create([
                         SeatReservation(booking=booking, schedule=locked_schedule, seat_number=number)
                         for number in selected_seats
@@ -171,8 +201,12 @@ def book_schedule(request, schedule_id):
                 messages.success(request, f"Booking confirmed! Reference: {booking.booking_ref}")
                 return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)
 
-            except Exception:
-                messages.error(request, "An error occurred while processing your booking. Please try again.")
+            except IntegrityError:
+                messages.error(
+                    request,
+                    'One of the selected seats was just reserved. Please choose available seats again.',
+                )
+                return redirect('bookings:book_schedule', schedule_id=schedule.id)
     else:
         passenger_count = request.GET.get('passengers', '1')
         try:
@@ -181,19 +215,21 @@ def book_schedule(request, schedule_id):
             passenger_count = 1
         form = BookingCreateForm(initial={
             'seats_booked': passenger_count,
-            'passenger_name': request.user.full_name,
-            'passenger_phone': request.user.phone,
-            'passenger_email': request.user.email,
         })
+        initial_details = [{
+            'full_name': request.user.full_name,
+            'phone': request.user.phone,
+            'email': request.user.email,
+        }]
+        initial_details.extend({} for _ in range(passenger_count - 1))
+        passenger_formset = passenger_detail_formset_factory(passenger_count)(
+            initial=initial_details,
+            prefix='passengers',
+        )
 
-    occupied_seats = _occupied_seats(schedule)
-    return render(request, 'bookings/book_schedule.html', {
-        'schedule': schedule,
-        'form': form,
-        'passenger_count': passenger_count,
-        'occupied_seats': occupied_seats,
-        'seat_rows': [list(range(start, min(start + 4, schedule.bus.total_seats + 1))) for start in range(1, schedule.bus.total_seats + 1, 4)],
-    })
+    return _render_booking_page(
+        request, schedule, form, passenger_formset, passenger_count
+    )
 
 
 @login_required
@@ -250,26 +286,33 @@ def cancel_booking(request, booking_ref):
         passenger=request.user,
     )
 
-    if booking.status != 'CONFIRMED':
-        messages.warning(request, "Only confirmed bookings can be cancelled.")
-        return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)
-
-    departure_dt = timezone.make_aware(
-        datetime.combine(booking.schedule.departure_date, booking.schedule.departure_time)
-    )
-    cutoff_dt = departure_dt - timedelta(hours=CANCELLATION_CUTOFF_HOURS)
-
-    if timezone.now() >= cutoff_dt:
-        messages.error(
-            request,
-            f"Cancellations are closed within {CANCELLATION_CUTOFF_HOURS} hours of departure."
-        )
-        return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)
-
+    cancellation_error = None
     with transaction.atomic():
-        SeatReservation.objects.filter(booking=booking).delete()
-        booking.status = 'CANCELLED'
-        booking.save(update_fields=['status'])
+        Schedule.objects.select_for_update().get(pk=booking.schedule_id)
+        booking = Booking.objects.select_for_update().get(pk=booking.pk)
+        if booking.status != 'CONFIRMED':
+            cancellation_error = 'Only confirmed bookings can be cancelled.'
+        else:
+            departure_dt = timezone.make_aware(
+                datetime.combine(
+                    booking.schedule.departure_date,
+                    booking.schedule.departure_time,
+                )
+            )
+            cutoff_dt = departure_dt - timedelta(hours=CANCELLATION_CUTOFF_HOURS)
+            if timezone.now() >= cutoff_dt:
+                cancellation_error = (
+                    f"Cancellations are closed within "
+                    f"{CANCELLATION_CUTOFF_HOURS} hours of departure."
+                )
+            else:
+                SeatReservation.objects.filter(booking=booking).delete()
+                booking.status = 'CANCELLED'
+                booking.save(update_fields=['status'])
+
+    if cancellation_error:
+        messages.error(request, cancellation_error)
+        return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)
 
     messages.success(request, f"Booking {booking.booking_ref} has been cancelled and seats released.")
     return redirect('bookings:booking_history')

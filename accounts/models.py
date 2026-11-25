@@ -1,5 +1,13 @@
 from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.db import models
+
+
+class UserManager(DjangoUserManager):
+    def create_superuser(self, *args, **extra_fields):
+        extra_fields.setdefault('role', 'ADMIN')
+        return super().create_superuser(*args, **extra_fields)
+
 
 class User(AbstractUser):
     ROLE_CHOICES = (
@@ -10,6 +18,8 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=20)
     role = models.CharField(max_length=15, choices=ROLE_CHOICES, default='PASSENGER')
+
+    objects = UserManager()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username', 'full_name', 'phone']
