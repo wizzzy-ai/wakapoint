@@ -3,9 +3,10 @@ from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
 from django.urls import path
 
-from .views import PassengerLoginView, profile, register
+from . import views
 
-app_name = 'accounts'
+
+app_name = "accounts"
 
 urlpatterns = [
     path('login/', PassengerLoginView.as_view(), name='login'),

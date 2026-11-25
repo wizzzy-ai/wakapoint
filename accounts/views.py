@@ -2,16 +2,27 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.contrib import messages
+from django.contrib import messages
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ObjectDoesNotExist
+from django.core.mail import get_connection, send_mail
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+from django.views.decorators.http import require_POST
 
-from .forms import PassengerAuthenticationForm, PassengerRegistrationForm
+from .forms import (
+    AdminPasswordResetForm,
+    LoginForm,
+    PassengerRegistrationForm,
+    PasswordResetRequestForm,
+)
+from .permissions import admin_required
 
 
-class PassengerLoginView(LoginView):
-    template_name = 'accounts/login.html'
-    authentication_form = PassengerAuthenticationForm
-    redirect_authenticated_user = True
-    extra_context = {'body_route': 'auth'}
+User = get_user_model()
 
 
 def register(request):
@@ -33,3 +44,107 @@ def register(request):
 @login_required
 def profile(request):
     return render(request, 'dashboard/profile.html', {'active_page': 'profile'})
+    if request.method == "POST":
+        form = PassengerRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, "Registration successful.")
+            return redirect("accounts:login")
+    else:
+        form = PassengerRegistrationForm()
+    return render(request, "accounts/register.html", {"form": form})
+
+
+def login_view(request):
+    if request.method == "POST":
+        form = LoginForm(request.POST)
+        if form.is_valid():
+            identifier = form.cleaned_data["identifier"].strip()
+            password = form.cleaned_data["password"]
+
+            user = None
+            try:
+                user = User.objects.get(email__iexact=identifier)
+            except ObjectDoesNotExist:
+                try:
+                    user = User.objects.get(username=identifier)
+                except ObjectDoesNotExist:
+                    user = None
+
+            authenticated_user = authenticate(
+                request,
+                username=user.email if user else identifier,
+                password=password,
+            )
+            if authenticated_user is not None:
+                login(request, authenticated_user)
+                if authenticated_user.is_admin_user():
+                    return redirect("dashboard:home")
+                messages.success(request, "You are logged in.")
+                return redirect("/")
+            form.add_error(None, "Invalid email/username or password.")
+    else:
+        form = LoginForm()
+    return render(request, "accounts/login.html", {"form": form})
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    messages.success(request, "You have been logged out.")
+    return redirect("accounts:login")
+
+
+def password_reset_request(request):
+    form = PasswordResetRequestForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        try:
+            user = User.objects.get(email__iexact=email)
+        except User.DoesNotExist:
+            user = None
+
+        if user is not None and user.is_active:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_path = reverse(
+                "accounts:password_reset_confirm",
+                kwargs={"uidb64": uid, "token": token},
+            )
+            connection = get_connection(
+                "django.core.mail.backends.console.EmailBackend"
+            )
+            send_mail(
+                subject="BASCODETECH password reset",
+                message=f"Use this link to reset your password:\n{reset_path}",
+                from_email="noreply@bascodetech.local",
+                recipient_list=[user.email],
+                connection=connection,
+            )
+
+        messages.success(
+            request,
+            "If that email exists, password-reset instructions were generated.",
+        )
+        return redirect("accounts:login")
+    return render(request, "accounts/password_reset.html", {"form": form})
+
+
+@admin_required
+def admin_password_reset(request):
+    form = AdminPasswordResetForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            user = User.objects.get(email__iexact=form.cleaned_data["email"])
+        except User.DoesNotExist:
+            form.add_error("email", "No account exists with this email.")
+        else:
+            user.set_password(form.cleaned_data["new_password"])
+            user.save(update_fields=["password"])
+            messages.success(request, f"Password reset for {user.email}.")
+            return redirect("accounts:admin_password_reset")
+    return render(
+        request,
+        "accounts/admin_password_reset.html",
+        {"form": form},
+    )
