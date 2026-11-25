@@ -1,6 +1,6 @@
 # BascoTech Transport System
 
-A Django transport booking system for managing routes, buses, departure schedules, passenger accounts, and bookings. Staff can use the Django admin for record management and the operations dashboard for a high level view of current activity.
+A Django transport booking system for managing routes, buses, departure schedules, passenger accounts, and bookings. Staff can use the transport management screens, Django admin, and operations dashboard.
 
 ## What is in this repository
 
@@ -10,54 +10,106 @@ A Django transport booking system for managing routes, buses, departure schedule
 - `dashboard/` — staff only operations overview.
 - `config/` — Django settings and URL configuration.
 - `templates/` and `static/` — branded admin layout, dashboard, and responsive styles.
-- `mysql_export.sql` — MySQL schema snapshot for the project domain tables.
+- `schema.sql` — MySQL schema export for the project domain tables.
 
 ## Requirements
 
-- Python with Django 5.2 available (compatible with the installed MySQL 8.0 server).
-- MySQL Server and the `mysqlclient` Python driver.
+- Python 3.14
+- MySQL Server 8.x
+- Internet access for the Bootstrap 5 stylesheet and web fonts used by the templates
 
-The repository currently has no dependency manifest. Install the project dependencies in a virtual environment:
-
-```bash
-python -m venv .venv
+```powershell
+py -3.14 -m venv .venv
 # Windows PowerShell
 .venv\Scripts\Activate.ps1
-python -m pip install "Django>=5.2,<5.3" PyMySQL
+python -m pip install -r requirements.txt
 ```
 
 ## Database setup
 
-The development settings expect a MySQL database named `bascodetech_db` on `127.0.0.1:3306`, with username `root`. Set the `MYSQL_PASSWORD` environment variable to your local MySQL password before running Django. Keep credentials and the development secret key out of source control.
+The settings expect a MySQL database named `bascodetech_db` on `127.0.0.1:3306`, with username `root`. Set `MYSQL_PASSWORD` and `DJANGO_SECRET_KEY` in the current terminal before running Django. Never commit credentials or secret keys.
 
 Apply the Django migrations to create the application and Django support tables:
 
-```bash
-# Windows PowerShell: set your local MySQL password for this terminal session.
+```powershell
+# Windows PowerShell: use your local MySQL password and a fresh random Django key.
 $env:MYSQL_PASSWORD = "your-local-password"
+$env:DJANGO_SECRET_KEY = (python -c "import secrets; print(secrets.token_urlsafe(50))")
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py seed_demo_trips
 ```
 
-`mysql_export.sql` documents the project specific table layout. It does not contain Django's built in authentication, permissions, sessions, or migration tables; `manage.py migrate` creates those and is the supported way to prepare a runnable database. The export contains no passenger records or other sample data.
+`schema.sql` documents the project-specific table layout, including seat reservations. It does not contain Django's built-in authentication, permissions, sessions, or migration tables; `manage.py migrate` creates those and is the supported way to prepare a runnable database. The export contains no passenger records or other sample data.
+
+`createsuperuser` interactively asks for the administrator email, name, phone, and password. These are your actual administrator credentials, stored in the configured database; the password is hashed. Superusers are assigned the `ADMIN` role automatically. Passengers create their own accounts through registration. The project does not create shared demo administrator or passenger accounts.
+
+The default development email backend prints password-reset emails to the server terminal; it does not deliver them to an inbox. To send reset links to real email addresses, configure your SMTP provider in the same PowerShell session before starting Django:
+
+```powershell
+$env:EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+$env:EMAIL_HOST = "smtp.your-provider.example"
+$env:EMAIL_PORT = "587"
+$env:EMAIL_USE_TLS = "true"
+$env:EMAIL_HOST_USER = "wakapoint@example.com"
+$env:EMAIL_HOST_PASSWORD = "lasixrmkwhvbcpyk"
+$env:DEFAULT_FROM_EMAIL = $env:EMAIL_HOST_USER
+```
+
+Use your provider's SMTP server and an app-specific password where required. Keep these values private and do not commit them.
 
 ## Run the application
 
-```bash
+```powershell
 python manage.py runserver
 ```
 
 - Admin site: <http://127.0.0.1:8000/admin/>
 - Operations dashboard: <http://127.0.0.1:8000/dashboard/>
+- Transport management: <http://127.0.0.1:8000/transport/manage/>
 - Trip search: <http://127.0.0.1:8000/bookings/search/>
 
-The dashboard requires a user with Django staff access (`is_staff=True`). Create a superuser with `createsuperuser`, or grant staff access to an existing administrator in the admin site. The custom `role` field alone does not grant Django admin access.
+The administrator created by `createsuperuser` has Django staff access and the `ADMIN` role.
+
+## Administrator transport screens
+
+Sign in using the administrator email and password you chose with `python manage.py createsuperuser`. From the Operations dashboard, choose **Open transport management**, or go directly to `/transport/manage/`.
+
+- **Routes:** create and edit routes, search/filter configured routes, and deactivate or reactivate them.
+- **Buses:** register and edit vehicles, filter by active status, and change availability. Capacity cannot be reduced below confirmed seats on a schedule.
+- **Schedules:** create and edit future departures, filter by date/route/status, view live seat counts, cancel upcoming trips, or mark departed trips complete.
+
+The standard Django Admin remains available for full model administration at `/admin/`.
 
 ## Main workflows
 
-1. Create routes and buses in the admin site.
+1. Create routes and buses in Transport management.
 2. Add schedules and set their fares and departure times.
 3. Passengers sign in and search for trips, then create and manage bookings.
-4. Staff review bookings, payment status, fleet records, schedules, and dashboard totals.
+4. Staff review bookings, simulated payment status, fleet records, schedules, and dashboard totals.
 
-Booking references are generated by the application. Cancellation is currently allowed until two hours before departure. Email messages use Django's console email backend as configured in the project settings.
+Booking references are generated by the application. Cancellation is allowed until two hours before departure. Payment status is for demonstration and does not charge a real payment method. Password reset can deliver email through configured SMTP; without SMTP configuration, copy the reset URL from the server terminal.
+
+## Role guide
+
+- **Passenger:** register at `/accounts/register/`, log in at `/accounts/login/`, search active trips, choose seats, enter contact details for every traveller, review the fare, view tickets/history, and cancel before the two-hour cutoff. Use **Forgot your password?** on the login screen to request a reset link.
+- **Administrator:** create an account with `python manage.py createsuperuser`, then sign in at `/accounts/login/`. Use the transport management screens for routes, buses, and schedules; use Django admin for full model management and booking/payment status. The operations dashboard shows system KPIs, and the booking report can be filtered by booking date.
+
+## SRS implementation confirmation
+
+The application has been developed against the supplied SRS. The mandatory passenger booking, administrator transport management, booking-history/ticket, cancellation, overbooking-protection, role-access, and reporting workflows are implemented and covered by automated tests. NFR-08 is addressed with success/error/validation feedback on critical forms and actions; NFR-09 uses server-side Django form/model validation; NFR-10 uses responsive layouts for desktop and tablet. The project includes a simulated payment status, not a live payment gateway.
+
+This confirms implementation intent, not environment-specific final acceptance. The MySQL 8.x checklist, concurrent-booking check, measured response-time target, and required screen-capture demonstration still need to be completed in the target environment. Recommended bonus features such as PDF tickets, charts, and CSV export are optional and are not required for mandatory completion.
+
+## SRS compliance and final acceptance
+
+The repository implements the mandatory booking workflow, including role-protected admin views, seat locking, per-traveller contact records, cancellation, booking reports, and password reset. Before declaring final acceptance, run the checklist below against MySQL 8.x, verify the live performance target, and record the required screen-capture demo. These environment-dependent acceptance checks cannot be established by source inspection alone.
+
+1. Register and log in as a passenger; verify an administrator-only page rejects passenger access.
+2. Create a route, bus, and schedule in Transport management.
+3. Search a route/date and confirm inactive routes/buses do not appear.
+4. Book multiple seats with separate traveller details; verify each contact and seat is persisted.
+5. Attempt overbooking and concurrent booking; confirm capacity is never exceeded.
+6. Cancel before the cutoff and verify seats are released; attempt cancellation inside the cutoff and verify it is blocked.
+7. Review admin KPIs, filter bookings by route/passenger/date/status, change payment status, and generate a date-range report.
+8. Complete a password reset using the configured SMTP email, or the console URL when SMTP is not configured.

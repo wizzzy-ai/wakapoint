@@ -371,6 +371,7 @@ body[data-route=auth] #nav,body[data-route=auth] #footer{display:none}
 .auth-form .field{gap:7px;color:#c4cedd;font-size:11px}
 .auth-form .field input,.auth-form .field select{height:48px;border-radius:9px;border-color:rgba(245,243,235,.22);background:rgba(255,255,255,.045);font-size:13px}
 .auth-form .field input:focus,.auth-form .field select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(22,160,133,.11)}
+.auth-form .password-input-wrap{position:relative;display:flex;align-items:center}.auth-form .password-input-wrap input{width:100%;padding-right:68px!important}.password-visibility-toggle{position:absolute;right:10px;border:0;background:transparent;color:#7ae9ff;font:inherit;font-size:11px;font-weight:600;cursor:pointer}.password-visibility-toggle:focus-visible{outline:2px solid #7ae9ff;outline-offset:3px;border-radius:4px}
 .auth-form .btn{width:100%;height:48px;margin-top:5px;border-radius:9px;font-size:13px}
 .auth-switch{margin-top:22px;padding-top:17px;border-top:1px solid var(--line);text-align:center;color:#9aa8bc;font-size:11px}
 .auth-switch a{color:#7ae9ff;font-weight:600;margin-left:4px}
@@ -465,9 +466,11 @@ body[data-route=auth] #nav,body[data-route=auth] #footer{display:none}
 .seat-summary dl{margin:0}.seat-summary dl>div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid rgba(245,243,235,.1);font-size:11px}.seat-summary dt{color:#a7b3c2}.seat-summary dd{margin:0;color:#f5f3eb;text-align:right}
 .seat-total{display:flex;justify-content:space-between;align-items:center;padding:19px 0;font-size:12px;color:#a7b3c2}.seat-total b{font-size:24px;color:#f5f3eb;letter-spacing:-.03em}
 .seat-summary>.btn,.passenger-details>.btn{width:100%;min-height:46px;border-radius:10px}.seat-summary>.btn:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.4)}
-.seat-form-error{min-height:15px;color:#ff8c92;font-size:11px}.passenger-details{display:grid;gap:13px;margin-top:22px;padding-top:20px;border-top:1px solid rgba(245,243,235,.12)}
+.seat-form-error{min-height:15px;color:#ff8c92;font-size:11px}.passenger-details{display:grid;gap:13px;margin-top:22px;padding-top:20px;border-top:1px solid rgba(245,243,235,.12)}.passenger-details[hidden],#seat-continue[hidden]{display:none!important}
 .passenger-details h3{font-size:18px;margin:-7px 0 2px}.passenger-details .field{display:grid;gap:7px;color:#c2ccda;font-size:10px}.passenger-details .field input{height:42px;padding:0 12px;border:1px solid rgba(245,243,235,.17);border-radius:8px;background:rgba(7,11,20,.42);color:#f5f3eb;font:inherit;font-size:12px}.passenger-details .field input:focus{outline:2px solid rgba(0,229,255,.5);border-color:#00e5ff}
 .passenger-details .errorlist{color:#ff8c92;font-size:10px;list-style:none;padding:0}.summary-confirm{color:#a7b3c2;font-size:10px;line-height:1.6}
+.passenger-detail-form{display:grid;gap:12px;margin:0;padding:14px;border:1px solid rgba(245,243,235,.12);border-radius:9px}
+.passenger-detail-form legend{float:none;width:auto;margin:0;padding:0 6px;color:#d6b56d;font-size:10px}
 .seat-booking-page .form-errors{margin-bottom:18px}
 @media(max-width:850px){.seat-layout{grid-template-columns:1fr}.seat-summary{position:static}.seat-panel{padding:19px}}
 @media(max-width:560px){.dashboard-search{grid-template-columns:1fr}.dashboard-search .btn{grid-column:auto;width:100%}.seat-booking-page{padding:125px 16px 55px}.seat-panel{padding:15px 11px}.bus-shell{padding:12px 8px 14px}.seat-row{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 14px minmax(0,1fr) minmax(0,1fr);gap:5px}.seat{height:37px;font-size:9px}.aisle{min-width:14px}.row-number{font-size:8px}.seat-panel-head{align-items:flex-start}.seat-panel-head h2{font-size:16px}.seat-booking-head h1{font-size:36px}.seat-summary{padding:19px}}

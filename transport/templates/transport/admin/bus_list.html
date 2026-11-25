@@ -1,0 +1,46 @@
+{% extends "transport/admin/management_base.html" %}
+{% block management_title %}Buses{% endblock %}
+{% block page_heading %}Bus management{% endblock %}
+{% block page_description %}Register vehicles, maintain seat capacity, and control availability.{% endblock %}
+{% block management_content %}
+  <section class="card bg-dark text-light border-secondary">
+    <div class="card-header d-flex flex-column flex-lg-row justify-content-between gap-3">
+      <form method="get" class="row g-2 flex-grow-1" role="search">
+        <div class="col-12 col-md-6"><label class="visually-hidden" for="bus-search">Search buses</label><input id="bus-search" class="form-control" type="search" name="q" value="{{ search }}" placeholder="Search plate or bus type"></div>
+        <div class="col-8 col-md-3">
+          <label class="visually-hidden" for="bus-status">Bus status</label>
+          <select class="form-select" id="bus-status" name="status">
+            <option value="">All statuses</option>
+            <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+          </select>
+        </div>
+        <div class="col-4 col-md-3 d-flex gap-2"><button class="btn btn-outline-light" type="submit">Filter</button><a class="btn btn-outline-secondary" href="{% url 'transport:bus_list' %}">Reset</a></div>
+      </form>
+      <a class="btn btn-primary align-self-start" href="{% url 'transport:bus_create' %}">Register bus</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead><tr><th scope="col">Bus / plate</th><th scope="col">Type</th><th scope="col">Seats</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for bus in buses %}
+            <tr>
+              <td>{{ bus.name_or_plate }}</td><td>{{ bus.get_bus_type_display }}</td><td>{{ bus.total_seats }}</td>
+              <td>{% if bus.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+              <td class="text-nowrap">
+                <a class="btn btn-outline-light btn-sm" href="{% url 'transport:bus_update' bus.pk %}">Edit</a>
+                <form method="post" class="d-inline" action="{% url 'transport:bus_toggle_active' bus.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-outline-warning btn-sm" type="submit">{% if bus.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary py-4">No buses match these filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% include "transport/admin/pagination.html" %}
+{% endblock %}

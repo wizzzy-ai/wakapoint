@@ -1,5 +1,8 @@
 from django import forms
+from django.forms import formset_factory
 from django.utils import timezone
+
+from transport.models import Route
 
 
 NIGERIAN_STATES = (
@@ -61,6 +64,23 @@ class TripSearchForm(forms.Form):
         widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 6})
     )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        locations = {
+            value.casefold(): (value, label)
+            for value, label in NIGERIAN_STATES
+        }
+        for origin, destination in Route.objects.filter(
+            is_active=True
+        ).values_list('origin', 'destination'):
+            locations.setdefault(origin.casefold(), (origin, origin))
+            locations.setdefault(destination.casefold(), (destination, destination))
+        choices = sorted(locations.values(), key=lambda item: item[1].casefold())
+        self.fields['origin'].choices = (('', 'Select a location'),) + tuple(choices)
+        self.fields['destination'].choices = (
+            ('', 'Select a location'),
+        ) + tuple(choices)
+
     def clean_travel_date(self):
         travel_date = self.cleaned_data['travel_date']
         if travel_date and travel_date < timezone.localdate():
@@ -71,15 +91,29 @@ class TripSearchForm(forms.Form):
 class BookingCreateForm(forms.Form):
     seats_booked = forms.IntegerField(min_value=1, max_value=6, widget=forms.HiddenInput())
     seat_numbers = forms.CharField(widget=forms.HiddenInput())
-    passenger_name = forms.CharField(
+
+
+class PassengerDetailForm(forms.Form):
+    full_name = forms.CharField(
         max_length=150,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Primary passenger full name'})
+        widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'name'}),
     )
-    passenger_phone = forms.CharField(
+    phone = forms.CharField(
         max_length=20,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Phone number'})
+        widget=forms.TelInput(attrs={'class': 'form-control', 'autocomplete': 'tel'}),
     )
-    passenger_email = forms.EmailField(
+    email = forms.EmailField(
         required=False,
-        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email (optional)'})
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'autocomplete': 'email'}),
+    )
+
+
+def passenger_detail_formset_factory(passenger_count):
+    return formset_factory(
+        PassengerDetailForm,
+        extra=0,
+        min_num=passenger_count,
+        max_num=passenger_count,
+        validate_min=True,
+        validate_max=True,
     )

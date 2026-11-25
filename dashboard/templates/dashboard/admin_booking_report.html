@@ -1,0 +1,62 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Booking report · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="page bookings-page container-fluid">
+  <div class="bookings-content">
+    <header class="bookings-heading">
+      <div>
+        <span class="eyebrow">ADMINISTRATION</span>
+        <h1 class="grad-text">Booking report.</h1>
+        <p>Review bookings created within a selected date range.</p>
+      </div>
+      <a class="btn" href="{% url 'dashboard:admin_overview' %}">Back to dashboard</a>
+    </header>
+
+    <form class="searchbar glass corners compact row g-3 align-items-end" method="get">
+      <label class="sf col-md-4"><span>Booked from</span>{{ form.start_date }}</label>
+      <label class="sf col-md-4"><span>Booked through</span>{{ form.end_date }}</label>
+      <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">Run report</button></div>
+      {% if form.errors %}<div class="form-errors" role="alert">{{ form.errors }}</div>{% endif %}
+    </form>
+
+    <section class="dashboard-stats dashboard-stats-four" aria-label="Report totals">
+      <article class="dashboard-stat"><small>Bookings</small><b>{{ booking_count }}</b></article>
+      <article class="dashboard-stat"><small>Paid confirmed revenue</small><b>₦{{ paid_revenue|default:0|floatformat:2 }}</b></article>
+    </section>
+
+    <div class="recent-table-wrap">
+      <table class="recent-table">
+        <thead><tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Booked</th><th>Fare</th><th>Status</th><th>Payment</th></tr></thead>
+        <tbody>
+          {% for booking in bookings %}
+            <tr>
+              <td>{{ booking.booking_ref }}</td>
+              <td>{{ booking.passenger.full_name }}</td>
+              <td>{{ booking.schedule.route.origin }} → {{ booking.schedule.route.destination }}</td>
+              <td>{{ booking.booked_at|date:"j M Y H:i" }}</td>
+              <td>₦{{ booking.total_amount|floatformat:2 }}</td>
+              <td>{{ booking.get_status_display }}</td>
+              <td>{{ booking.get_payment_status_display }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">No bookings match this date range.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+      <nav class="mt-4" aria-label="Report pages">
+        {% if page_obj.has_previous %}
+          <a class="btn" href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span class="mx-3">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn" href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

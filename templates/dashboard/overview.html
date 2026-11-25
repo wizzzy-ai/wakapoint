@@ -5,13 +5,17 @@
 <div class="ops-dashboard">
   <header class="dashboard-heading">
     <div><p class="eyebrow">OPERATIONS · {{ today|date:"l, j F Y" }}</p><h1>Good day, {{ request.user.full_name|default:request.user.email }}</h1><p class="muted">A live overview of bookings, fleet and upcoming departures.</p></div>
-    <a class="primary-action" href="{% url 'admin:transport_schedule_add' %}">＋ Add a schedule</a>
+    <div class="dashboard-actions">
+      <a class="primary-action" href="{% url 'dashboard:admin_booking_report' %}">Booking report</a>
+      <a class="primary-action" href="{% url 'admin:transport_schedule_add' %}">＋ Add a schedule</a>
+    </div>
   </header>
 
   <section class="metric-grid" aria-label="Transport system totals">
     <article class="metric-card"><span class="metric-label">All bookings</span><strong>{{ counts.bookings|intcomma }}</strong><a href="{% url 'admin:bookings_booking_changelist' %}">Manage bookings →</a></article>
     <article class="metric-card"><span class="metric-label">Confirmed</span><strong>{{ counts.confirmed|intcomma }}</strong><span class="metric-note">Current confirmed trips</span></article>
-    <article class="metric-card"><span class="metric-label">Paid revenue</span><strong>{% if paid_revenue %}₦{{ paid_revenue|floatformat:2|intcomma }}{% else %}₦0.00{% endif %}</strong><span class="metric-note">Confirmed, paid bookings</span></article>
+    <article class="metric-card"><span class="metric-label">Today's departures</span><strong>{{ counts.today_departures|intcomma }}</strong><a href="{% url 'admin:transport_schedule_changelist' %}">View schedules →</a></article>
+    <article class="metric-card"><span class="metric-label">Confirmed revenue</span><strong>{% if confirmed_revenue %}₦{{ confirmed_revenue|floatformat:2|intcomma }}{% else %}₦0.00{% endif %}</strong><span class="metric-note">All confirmed bookings</span></article>
     <article class="metric-card"><span class="metric-label">Active routes</span><strong>{{ counts.routes|intcomma }}</strong><a href="{% url 'admin:transport_route_changelist' %}">Manage routes →</a></article>
     <article class="metric-card"><span class="metric-label">Active buses</span><strong>{{ counts.buses|intcomma }}</strong><a href="{% url 'admin:transport_bus_changelist' %}">Manage fleet →</a></article>
     <article class="metric-card"><span class="metric-label">Passengers</span><strong>{{ counts.passengers|intcomma }}</strong><a href="{% url 'admin:accounts_user_changelist' %}">Manage accounts →</a></article>
@@ -29,6 +33,6 @@
       </tbody></table></div>{% else %}<p class="empty-state">No scheduled departures are coming up.</p>{% endif %}
     </section>
   </div>
-  <nav class="quick-links" aria-label="Admin shortcuts"><a href="{% url 'admin:transport_route_add' %}">＋ Add route</a><a href="{% url 'admin:transport_bus_add' %}">＋ Add bus</a><a href="{% url 'admin:accounts_user_add' %}">＋ Add account</a></nav>
+  <nav class="quick-links" aria-label="Admin shortcuts"><a href="{% url 'transport:management_home' %}">Open transport management</a><a href="{% url 'admin:transport_route_add' %}">＋ Add route</a><a href="{% url 'admin:transport_bus_add' %}">＋ Add bus</a><a href="{% url 'admin:accounts_user_add' %}">＋ Add account</a></nav>
 </div>
 {% endblock %}

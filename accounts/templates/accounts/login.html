@@ -17,14 +17,22 @@
       <div class="auth-proof"><span aria-hidden="true">◇</span><span>Simple booking. Secure travel. One place for every ticket.</span></div>
     </section>
     <section class="auth-panel">
-      <span class="auth-panel-label">PASSENGER ACCOUNT</span>
+      <span class="auth-panel-label">ACCOUNT SIGN-IN</span>
       <h2>Welcome back</h2>
       <p class="auth-panel-sub">Sign in to continue with Wakapoint.</p>
       <form class="auth-form" method="post">
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         <label class="field" for="{{ form.username.id_for_label }}"><span>Email address</span>{{ form.username }}{{ form.username.errors }}</label>
-        <label class="field" for="{{ form.password.id_for_label }}"><span>Password</span>{{ form.password }}{{ form.password.errors }}</label>
+        <div class="field password-field">
+          <label for="{{ form.password.id_for_label }}">Password</label>
+          <div class="password-input-wrap">
+            {{ form.password }}
+            <button class="password-visibility-toggle" type="button" data-password-toggle aria-controls="{{ form.password.id_for_label }}" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          {{ form.password.errors }}
+        </div>
+        <p class="auth-switch"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <button class="btn btn-primary btn-lg" type="submit">Log in <span aria-hidden="true">→</span></button>
       </form>
@@ -33,4 +41,5 @@
     <a class="auth-home" href="{% url 'dashboard:home' %}"><span aria-hidden="true">←</span> Back to home</a>
   </div>
 </div>
+<script src="{% static 'accounts/password-visibility.js' %}?v=20261125" defer></script>
 {% endblock %}

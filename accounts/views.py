@@ -1,3 +1,7 @@
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.contrib import messages
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.tokens import default_token_generator
@@ -22,6 +26,24 @@ User = get_user_model()
 
 
 def register(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard:overview')
+
+    form = PassengerRegistrationForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save()
+        login(request, user)
+        messages.success(request, 'Your passenger account has been created.')
+        return redirect('dashboard:overview')
+    return render(request, 'accounts/register.html', {
+        'form': form,
+        'body_route': 'auth',
+    })
+
+
+@login_required
+def profile(request):
+    return render(request, 'dashboard/profile.html', {'active_page': 'profile'})
     if request.method == "POST":
         form = PassengerRegistrationForm(request.POST)
         if form.is_valid():

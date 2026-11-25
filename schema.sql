@@ -93,6 +93,22 @@ CREATE TABLE IF NOT EXISTS bookings_booking (
     REFERENCES transport_schedule (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS bookings_seatreservation (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  seat_number INT UNSIGNED NOT NULL,
+  booking_id BIGINT NOT NULL,
+  schedule_id BIGINT NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY unique_schedule_seat_reservation (schedule_id, seat_number),
+  UNIQUE KEY unique_booking_seat_reservation (booking_id, seat_number),
+  KEY bookings_seatreservation_booking_idx (booking_id),
+  KEY bookings_seatreservation_schedule_idx (schedule_id),
+  CONSTRAINT bookings_seatreservation_booking_fk FOREIGN KEY (booking_id)
+    REFERENCES bookings_booking (id) ON DELETE CASCADE,
+  CONSTRAINT bookings_seatreservation_schedule_fk FOREIGN KEY (schedule_id)
+    REFERENCES transport_schedule (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS bookings_passengerdetail (
   id BIGINT NOT NULL AUTO_INCREMENT,
   full_name VARCHAR(150) NOT NULL,

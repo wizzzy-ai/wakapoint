@@ -1,0 +1,63 @@
+{% extends "transport/admin/management_base.html" %}
+{% block management_title %}Schedules{% endblock %}
+{% block page_heading %}Schedule management{% endblock %}
+{% block page_description %}Create departures, monitor available seats, and filter schedules by date, route, or status.{% endblock %}
+{% block management_content %}
+  <section class="card bg-dark text-light border-secondary">
+    <div class="card-header d-flex flex-column flex-lg-row justify-content-between gap-3">
+      <form method="get" class="row g-2 flex-grow-1">
+        <div class="col-12 col-md-3">
+          <label class="visually-hidden" for="{{ form.departure_date.id_for_label }}">Departure date</label>
+          {{ form.departure_date }}
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="visually-hidden" for="{{ form.route.id_for_label }}">Route</label>
+          {{ form.route }}
+        </div>
+        <div class="col-8 col-md-3">
+          <label class="visually-hidden" for="{{ form.status.id_for_label }}">Schedule status</label>
+          {{ form.status }}
+        </div>
+        <div class="col-4 col-md-2 d-flex gap-2"><button class="btn btn-outline-light" type="submit">Filter</button><a class="btn btn-outline-secondary" href="{% url 'transport:schedule_list' %}">Reset</a></div>
+      </form>
+      <a class="btn btn-primary align-self-start" href="{% url 'transport:schedule_create' %}">Create schedule</a>
+    </div>
+    {% if form.errors %}<div class="alert alert-danger m-3 mb-0">Correct the invalid filter fields and try again.</div>{% endif %}
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead><tr><th scope="col">Departure</th><th scope="col">Route</th><th scope="col">Bus</th><th scope="col">Seats</th><th scope="col">Fare</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for schedule in schedules %}
+            <tr>
+              <td>{{ schedule.departure_date|date:"j M Y" }}<span class="d-block text-secondary">{{ schedule.departure_time|time:"H:i" }}</span></td>
+              <td>{{ schedule.route.origin }} → {{ schedule.route.destination }}</td>
+              <td>{{ schedule.bus.name_or_plate }}<span class="d-block text-secondary">{{ schedule.bus.get_bus_type_display }}</span></td>
+              <td>{{ schedule.available_seats }} / {{ schedule.bus.total_seats }}</td>
+              <td>₦{{ schedule.fare|floatformat:2 }}</td>
+              <td>{{ schedule.get_status_display }}</td>
+              <td class="text-nowrap">
+                {% if schedule.can_edit %}
+                  <a class="btn btn-outline-light btn-sm" href="{% url 'transport:schedule_update' schedule.pk %}">Edit</a>
+                  <form method="post" class="d-inline" action="{% url 'transport:schedule_cancel' schedule.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-danger btn-sm" type="submit">Cancel</button>
+                  </form>
+                {% elif schedule.can_complete %}
+                  <form method="post" class="d-inline" action="{% url 'transport:schedule_complete' schedule.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-success btn-sm" type="submit">Mark complete</button>
+                  </form>
+                {% else %}
+                  <span class="text-secondary">No actions</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-secondary py-4">No schedules match these filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% include "transport/admin/pagination.html" %}
+{% endblock %}
