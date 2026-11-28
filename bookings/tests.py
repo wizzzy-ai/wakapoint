@@ -1,4 +1,4 @@
-from datetime import timedelta
+﻿from datetime import timedelta
 
 from django.test import TestCase
 from django.urls import reverse
@@ -11,13 +11,18 @@ from transport.models import Bus, Route, Schedule
 
 class TripSearchPageTests(TestCase):
     def test_trip_search_is_rendered_by_django(self):
+        Route.objects.create(
+            origin='Kano',
+            destination='Kaduna',
+            duration_estimate='3 hours',
+        )
         response = self.client.get(reverse('bookings:search_trips'))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Find your journey.')
-        self.assertContains(response, 'Abia — Umuahia')
-        self.assertContains(response, 'Federal Capital Territory — Abuja')
-        self.assertContains(response, 'Zamfara — Gusau')
+        self.assertContains(response, 'Kano')
+        self.assertContains(response, 'Kaduna')
+        self.assertNotContains(response, 'Gusau')
         self.assertContains(response, 'dashboard/nexora/js/site-light-rays.js')
         self.assertNotContains(response, 'dashboard/nexora/js/home-scene.js')
 
@@ -34,6 +39,45 @@ class TripSearchResultsTests(TestCase):
 
         self.assertContains(response, 'Ife')
         self.assertContains(response, 'Ogbomosho')
+
+    def test_search_choices_exclude_locations_without_active_routes(self):
+        Route.objects.create(
+            origin='Ife',
+            destination='Ogbomosho',
+            duration_estimate='2 hours',
+        )
+        Route.objects.create(
+            origin='Kano',
+            destination='Sokoto',
+            duration_estimate='6 hours',
+            is_active=False,
+        )
+
+        response = self.client.get(reverse('bookings:search_trips'))
+
+        self.assertContains(response, 'Ife')
+        self.assertContains(response, 'Ogbomosho')
+        self.assertNotContains(response, 'Kano')
+        self.assertNotContains(response, 'Sokoto')
+
+    def test_search_form_rejects_a_route_pair_not_saved_as_an_active_route(self):
+        Route.objects.create(
+            origin='Ife',
+            destination='Ogbomosho',
+            duration_estimate='2 hours',
+        )
+        Route.objects.create(
+            origin='Kano',
+            destination='Enugu',
+            duration_estimate='6 hours',
+        )
+
+        response = self.client.get(reverse('bookings:search_trips'), {
+            'origin': 'Ife',
+            'destination': 'Enugu',
+        })
+
+        self.assertContains(response, 'No active route is available')
 
     def test_search_results_show_demo_badge_and_route_image(self):
         route = Route.objects.create(

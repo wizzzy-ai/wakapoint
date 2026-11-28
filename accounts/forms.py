@@ -15,6 +15,75 @@ class PassengerAuthenticationForm(AuthenticationForm):
         }),
     )
 
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get('username')
+        if email:
+            user = User.objects.filter(email__iexact=email).first()
+            if user and not user.is_active:
+                self.add_error(
+                    None,
+                    'Verify your email address with the code we sent before logging in.',
+                )
+        return cleaned_data
+
+
+class EmailVerificationCodeForm(forms.Form):
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={
+            'autocomplete': 'email',
+            'class': 'form-control',
+            'placeholder': 'name@example.com',
+        }),
+    )
+    code = forms.RegexField(
+        regex=r'^\d{6}$',
+        error_messages={'invalid': 'Enter the six-digit code from your email.'},
+        widget=forms.TextInput(attrs={
+            'autocomplete': 'one-time-code',
+            'inputmode': 'numeric',
+            'maxlength': '6',
+            'class': 'form-control',
+            'placeholder': '123456',
+        }),
+    )
+
+
+class VerificationResendForm(forms.Form):
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={
+            'autocomplete': 'email',
+            'class': 'form-control',
+            'placeholder': 'name@example.com',
+        }),
+    )
+
+
+# Backwards-compatible name used by the account views.
+LoginForm = PassengerAuthenticationForm
+
+
+class PasswordResetRequestForm(forms.Form):
+    email = forms.EmailField(
+        label='Email address',
+        widget=forms.EmailInput(attrs={
+            'autocomplete': 'email',
+            'class': 'form-control',
+        }),
+    )
+
+
+class AdminPasswordResetForm(forms.Form):
+    email = forms.EmailField(
+        label='Account email',
+        widget=forms.EmailInput(attrs={'class': 'form-control'}),
+    )
+    new_password = forms.CharField(
+        label='New password',
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        validators=[validate_password],
+    )
+
 
 class PassengerRegistrationForm(forms.ModelForm):
     password1 = forms.CharField(

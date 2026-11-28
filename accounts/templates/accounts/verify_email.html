@@ -1,0 +1,121 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Verify your email · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="light-rays auth-light-rays" aria-hidden="true"></div>
+  <div class="auth-layout otp-layout">
+    <section class="auth-copy otp-copy">
+      <a class="auth-brand" href="{% url 'dashboard:home' %}">
+        <img class="auth-brand-logo" src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint">
+      </a>
+      <span class="auth-kicker">ONE LAST STEP</span>
+      <h1>Get ready for<br><em>the journey.</em></h1>
+      <p>Confirm your email to secure your account and start reserving seats for your next trip.</p>
+      <div class="auth-proof"><span aria-hidden="true">✓</span><span>Your account stays protected at every step.</span></div>
+    </section>
+
+    <section class="auth-panel otp-panel">
+      <div class="otp-heading-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"></rect>
+          <path d="m5 7 7 5.5L19 7"></path>
+        </svg>
+      </div>
+      <span class="auth-panel-label">EMAIL VERIFICATION</span>
+      <h2>Check your inbox</h2>
+      <p class="auth-panel-sub">We sent a six-digit code to your email. Enter it below before it expires.</p>
+
+      <form class="auth-form otp-verify-form" method="post" action="{% url 'accounts:verify_email' %}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        <label class="field" for="{{ form.email.id_for_label }}">
+          <span>Email address</span>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </label>
+
+        <div class="otp-code-field">
+          <span class="otp-code-label">Verification code</span>
+          <input type="hidden" name="{{ form.code.html_name }}" id="{{ form.code.id_for_label }}" value="{{ form.code.value|default:'' }}">
+          <div class="otp-inputs" role="group" aria-label="Six-digit verification code">
+            {% for _ in "123456" %}
+              <input class="otp-digit" type="text" inputmode="numeric" autocomplete="{% if forloop.first %}one-time-code{% else %}off{% endif %}" maxlength="1" aria-label="Digit {{ forloop.counter }} of 6">
+            {% endfor %}
+          </div>
+          {{ form.code.errors }}
+        </div>
+
+        <div class="otp-expiry">
+          <span aria-hidden="true">◷</span>
+          Code expires in 15 minutes
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">Verify email <span aria-hidden="true">→</span></button>
+      </form>
+
+      <form class="otp-resend-form" method="post" action="{% url 'accounts:resend_verification_code' %}">
+        {% csrf_token %}
+        <input type="hidden" name="email" id="otp-resend-email" value="">
+        <span>Didn’t receive the code?</span>
+        <button type="submit">Resend code</button>
+      </form>
+      <p class="auth-switch"><a href="{% url 'accounts:login' %}">Back to log in</a></p>
+    </section>
+
+    <a class="auth-home" href="{% url 'dashboard:home' %}"><span aria-hidden="true">←</span> Back to home</a>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const emailInput = document.querySelector('#{{ form.email.id_for_label }}');
+    const resendEmailInput = document.querySelector('#otp-resend-email');
+    const codeInput = document.querySelector('#{{ form.code.id_for_label }}');
+    const digits = Array.from(document.querySelectorAll('.otp-digit'));
+
+    const syncCode = () => {
+      codeInput.value = digits.map((digit) => digit.value).join('');
+    };
+
+    if (emailInput && resendEmailInput) {
+      resendEmailInput.value = emailInput.value;
+      emailInput.addEventListener('input', () => {
+        resendEmailInput.value = emailInput.value;
+      });
+    }
+
+    if (codeInput && codeInput.value) {
+      [...codeInput.value].slice(0, 6).forEach((digit, index) => {
+        digits[index].value = digit;
+      });
+    }
+
+    digits.forEach((digit, index) => {
+      digit.addEventListener('input', () => {
+        digit.value = digit.value.replace(/\D/g, '').slice(-1);
+        syncCode();
+        if (digit.value && index < digits.length - 1) digits[index + 1].focus();
+      });
+
+      digit.addEventListener('keydown', (event) => {
+        if (event.key === 'Backspace' && !digit.value && index > 0) {
+          digits[index - 1].focus();
+        }
+      });
+
+      digit.addEventListener('paste', (event) => {
+        event.preventDefault();
+        const pasted = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        pasted.split('').forEach((value, pastedIndex) => {
+          digits[pastedIndex].value = value;
+        });
+        syncCode();
+        digits[Math.min(pasted.length, 6) - 1]?.focus();
+      });
+    });
+  })();
+</script>
+{% endblock %}

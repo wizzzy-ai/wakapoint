@@ -3,7 +3,7 @@
 html{scroll-behavior:smooth;background:var(--bg)}
 body{font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.55;overflow-x:hidden;min-height:100vh}
 a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button{font:inherit;color:#fff;cursor:pointer;background:none;border:0}
 input,select{font:inherit;color:inherit}
 h1,h2,h3,h4{font-weight:600;letter-spacing:-.03em;line-height:1.08}
 :focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:6px}
@@ -59,7 +59,7 @@ body.past-story #scene-wrap{opacity:0;visibility:hidden}
 .btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);transform:translateY(-1px)}
 .btn:active{transform:translateY(0) scale(.98)}
 .btn svg{transition:transform .3s var(--ease)}.btn:hover svg{transform:translateX(3px)}
-.btn-primary{background:var(--cy);border-color:var(--cy);color:#092B25;font-weight:600}
+.btn-primary{background:var(--cy);border-color:var(--cy);color:#fff!important;font-weight:600}
 .btn-primary:hover{background:#35b394;border-color:#35b394}
 .btn-danger{border-color:rgba(255,107,125,.4);color:var(--bad)}.btn-danger:hover{background:rgba(255,107,125,.12);border-color:var(--bad)}
 .btn-sm{height:34px;padding:0 14px;font-size:13px}
@@ -136,3 +136,18 @@ body.past-story #scene-wrap{opacity:0;visibility:hidden}
 @media(max-width:800px){.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}}
 
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
+
+/* Keep every actionable control text readable on dark surfaces. */
+button,
+.btn,
+#nav .nav-actions > .btn,
+.btn-primary,
+.btn-danger,
+.btn-outline-light,
+.btn-outline-secondary,
+.icon-btn,
+.admin-button,
+.password-visibility-toggle,
+.otp-resend-form button,
+.state-clear-button,
+.state-trips-button{color:#fff!important}

@@ -1,62 +1,54 @@
-{% extends 'dashboard/base.html' %}
-
+{% extends 'dashboard/admin_base.html' %}
+{% load humanize %}
 {% block title %}Booking report · Wakapoint{% endblock %}
-
-{% block content %}
-<div class="page bookings-page container-fluid">
-  <div class="bookings-content">
-    <header class="bookings-heading">
-      <div>
-        <span class="eyebrow">ADMINISTRATION</span>
-        <h1 class="grad-text">Booking report.</h1>
-        <p>Review bookings created within a selected date range.</p>
-      </div>
-      <a class="btn" href="{% url 'dashboard:admin_overview' %}">Back to dashboard</a>
-    </header>
-
-    <form class="searchbar glass corners compact row g-3 align-items-end" method="get">
-      <label class="sf col-md-4"><span>Booked from</span>{{ form.start_date }}</label>
-      <label class="sf col-md-4"><span>Booked through</span>{{ form.end_date }}</label>
-      <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">Run report</button></div>
-      {% if form.errors %}<div class="form-errors" role="alert">{{ form.errors }}</div>{% endif %}
-    </form>
-
-    <section class="dashboard-stats dashboard-stats-four" aria-label="Report totals">
-      <article class="dashboard-stat"><small>Bookings</small><b>{{ booking_count }}</b></article>
-      <article class="dashboard-stat"><small>Paid confirmed revenue</small><b>₦{{ paid_revenue|default:0|floatformat:2 }}</b></article>
-    </section>
-
-    <div class="recent-table-wrap">
-      <table class="recent-table">
-        <thead><tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Booked</th><th>Fare</th><th>Status</th><th>Payment</th></tr></thead>
-        <tbody>
-          {% for booking in bookings %}
-            <tr>
-              <td>{{ booking.booking_ref }}</td>
-              <td>{{ booking.passenger.full_name }}</td>
-              <td>{{ booking.schedule.route.origin }} → {{ booking.schedule.route.destination }}</td>
-              <td>{{ booking.booked_at|date:"j M Y H:i" }}</td>
-              <td>₦{{ booking.total_amount|floatformat:2 }}</td>
-              <td>{{ booking.get_status_display }}</td>
-              <td>{{ booking.get_payment_status_display }}</td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="7">No bookings match this date range.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if page_obj.has_other_pages %}
-      <nav class="mt-4" aria-label="Report pages">
-        {% if page_obj.has_previous %}
-          <a class="btn" href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
-        {% endif %}
-        <span class="mx-3">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-          <a class="btn" href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
-        {% endif %}
-      </nav>
-    {% endif %}
+{% block topbar_title %}Booking report{% endblock %}
+{% block admin_content %}
+<header class="admin-page-heading">
+  <div>
+    <p class="admin-eyebrow">OPERATIONS / REPORTING</p>
+    <h1>Booking report.</h1>
+    <p>Review booking volume and paid revenue for a date range.</p>
   </div>
-</div>
+  <span class="admin-date-chip"><i></i> {{ booking_count|intcomma }} bookings</span>
+</header>
+
+<section class="admin-panel" aria-label="Filter bookings">
+  <form class="admin-filter" method="get">
+    <label>Booked from {{ form.start_date }}</label>
+    <label>Booked through {{ form.end_date }}</label>
+    <button class="admin-button" type="submit">Run report</button>
+    {% if form.errors %}<div class="admin-form-errors" role="alert">{{ form.errors }}</div>{% endif %}
+  </form>
+  <div class="admin-panel-heading"><div><h2>Bookings in this report</h2><p>Results are ordered newest first.</p></div><span class="admin-status-chip">{{ booking_count|intcomma }} total</span></div>
+  <div class="admin-table-scroll">
+    <table class="admin-table">
+      <thead><tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Booked</th><th>Fare</th><th>Status</th><th>Payment</th></tr></thead>
+      <tbody>
+        {% for booking in bookings %}
+          <tr>
+            <td>{{ booking.booking_ref }}</td>
+            <td>{{ booking.passenger.full_name|default:booking.passenger.email }}</td>
+            <td>{{ booking.schedule.route.origin }} <span class="admin-secondary">→</span> {{ booking.schedule.route.destination }}</td>
+            <td class="admin-secondary">{{ booking.booked_at|date:'j M Y H:i' }}</td>
+            <td>₦{{ booking.total_amount|floatformat:2|intcomma }}</td>
+            <td><span class="admin-status {{ booking.status|lower }}">{{ booking.get_status_display }}</span></td>
+            <td><span class="admin-status {{ booking.payment_status|lower }}">{{ booking.get_payment_status_display }}</span></td>
+          </tr>
+        {% empty %}<tr><td class="admin-empty" colspan="7">No bookings match these dates.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <nav class="admin-pagination" aria-label="Report pages">
+      {% if page_obj.has_previous %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+
+<section class="admin-panel admin-revenue-card" aria-label="Paid revenue summary">
+  <div><p class="admin-eyebrow">PAYMENT SUMMARY</p><h2>Paid confirmed revenue</h2><p class="admin-metric-note">Revenue from confirmed bookings marked as paid in the selected results.</p></div>
+  <strong class="admin-metric-value">₦{{ paid_revenue|default:0|floatformat:2|intcomma }}</strong>
+</section>
 {% endblock %}

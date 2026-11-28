@@ -110,6 +110,7 @@ def search_trips(request):
 
     return render(request, 'bookings/search_trips.html', {
         'form': form,
+        'has_active_routes': len(form.fields['origin'].choices) > 1,
         'schedules': schedules,
         'passengers': (form.cleaned_data.get('passengers') if form.is_bound and form.is_valid() else 1),
         'arrival_times': {s.id: _arrival_time(s) for s in schedules or []},
