@@ -3,9 +3,11 @@ from datetime import datetime
 from django.contrib import admin
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
+from django.contrib import messages
 
 from accounts.admin_permissions import AdminRoleRequiredMixin
 from bookings.models import Booking
+from bookings.services import cancel_schedule_for_company
 from .forms import BusForm, RouteForm, ScheduleForm
 from .models import Bus, Route, Schedule
 
@@ -36,7 +38,25 @@ class ScheduleAdmin(AdminRoleRequiredMixin, admin.ModelAdmin):
     date_hierarchy = 'departure_date'
     autocomplete_fields = ('route', 'bus')
     list_select_related = ('route', 'bus')
-    actions = None
+    actions = ('cancel_boarding',)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions
+
+    @admin.action(description='Cancel selected departures and record full refunds')
+    def cancel_boarding(self, request, queryset):
+        schedules = list(queryset)
+        affected_bookings = sum(
+            cancel_schedule_for_company(schedule.pk) for schedule in schedules
+        )
+        self.message_user(
+            request,
+            f'Cancelled {len(schedules)} departure(s) and recorded full refunds for '
+            f'{affected_bookings} confirmed booking(s).',
+            messages.SUCCESS,
+        )
 
     def get_queryset(self, request):
         confirmed_bookings = Booking.objects.filter(

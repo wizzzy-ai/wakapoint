@@ -12,11 +12,47 @@
   </section>
   <div class="profile-content-grid">
     <section class="profile-details-panel"><div class="profile-panel-heading"><div><span class="eyebrow">PERSONAL DETAILS</span><h2>Account information</h2></div><span aria-hidden="true">♙</span></div>
-      <dl class="profile-detail-list"><div><dt>Full name</dt><dd>{{ user.full_name|default:"Passenger" }}</dd></div><div><dt>Email address</dt><dd>{{ user.email }}</dd></div><div><dt>Phone number</dt><dd>{{ user.phone|default:"Not provided" }}</dd></div><div><dt>Account type</dt><dd>{{ user.get_role_display }}</dd></div></dl>
-      <p class="profile-readonly-note">Your account details are shown here for reference.</p>
+      <form method="post" id="profile-edit-form" class="profile-edit-form">
+        {% csrf_token %}
+        <div class="profile-edit-field">
+          <label for="{{ form.full_name.id_for_label }}">Full name</label>
+          {{ form.full_name }}{{ form.full_name.errors }}
+        </div>
+        <p class="profile-readonly-note">Email address: {{ user.email }} · {{ user.get_role_display }}</p>
+        <div class="profile-edit-field">
+          <label for="{{ form.phone.id_for_label }}">Phone number</label>
+          <div class="phone-country-field">{{ form.phone_country_code }}{{ form.phone }}</div>
+          {{ form.phone_country_code.errors }}{{ form.phone.errors }}
+        </div>
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="profile-edit-actions">
+          <button class="btn" type="button" id="profile-edit-toggle">Edit profile</button>
+          <button class="btn btn-primary" type="submit" id="profile-save-button" disabled>Save changes</button>
+          <a class="profile-secondary-link" href="{% url 'accounts:password_reset' %}">Reset password</a>
+        </div>
+      </form>
     </section>
     <aside class="profile-shortcuts"><span class="eyebrow">YOUR TRAVEL</span><h2>Ready for the next trip?</h2><p>Search routes across Nigeria, choose your seats and keep your ticket in one place.</p><a class="btn btn-primary" href="{% url 'bookings:search_trips' %}">Find a Trip <span aria-hidden="true">→</span></a><a class="profile-secondary-link" href="{% url 'bookings:booking_history' %}">View your bookings <span aria-hidden="true">→</span></a></aside>
   </div>
   <footer class="profile-foot"><span aria-hidden="true">◇</span><span>Your passenger account is protected by Wakapoint.</span></footer>
 </div>
+<script>
+  (() => {
+    const form = document.getElementById('profile-edit-form');
+    const editButton = document.getElementById('profile-edit-toggle');
+    const saveButton = document.getElementById('profile-save-button');
+    if (!form || !editButton || !saveButton) return;
+    const fields = [...form.querySelectorAll('input:not([type="hidden"]), select')];
+    const hasErrors = form.querySelector('.errorlist, .form-errors');
+    const setEditing = editing => {
+      fields.forEach(field => { field.disabled = !editing; });
+      saveButton.disabled = !editing;
+      editButton.textContent = editing ? 'Cancel editing' : 'Edit profile';
+    };
+    setEditing(Boolean(hasErrors));
+    editButton.addEventListener('click', () => {
+      setEditing(saveButton.disabled);
+    });
+  })();
+</script>
 {% endblock %}

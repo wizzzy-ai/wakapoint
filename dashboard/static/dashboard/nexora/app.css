@@ -241,6 +241,29 @@ body.is-dashboard #bg .bg-grid{opacity:.18}
 @media(max-width:1120px){.dashboard-layout{grid-template-columns:218px minmax(0,1fr)}.dashboard-main{padding-inline:25px}.journey-card{grid-template-columns:1fr;gap:16px}.journey-details{max-width:720px}.journey-card>.btn{justify-self:start}}
 @media(max-width:780px){.dashboard-layout{grid-template-columns:1fr}.dashboard-sidebar{position:relative;height:auto;padding:15px 20px;border-right:0;border-bottom:1px solid rgba(245,243,235,.11)}.dashboard-brand{padding:0 2px 13px}.sidebar-label,.sidebar-bottom{display:none}.dashboard-links{display:flex;gap:4px;overflow-x:auto}.dashboard-links a{flex:none;min-height:38px;padding:0 10px;font-size:11px}.dashboard-links a small{display:none}.dashboard-main{padding:24px 20px}.dashboard-header{margin-bottom:21px}.dashboard-stats{margin:16px 0 25px}.journey-details{grid-template-columns:repeat(2,minmax(0,1fr))}.recent-table{min-width:700px}}
 @media(max-width:520px){.dashboard-main{padding:19px 14px}.dashboard-header{align-items:flex-start}.dashboard-header h1{font-size:21px}.dashboard-header p{font-size:10px}.dashboard-header-actions{gap:9px}.dashboard-profile>span:nth-child(2),.dashboard-profile>svg{display:none}.dashboard-avatar{width:35px;height:35px}.notification-button{width:35px;height:35px}.dashboard-welcome{min-height:0;padding:21px 18px}.dashboard-welcome h2{font-size:22px;max-width:280px}.dashboard-welcome p{max-width:280px;font-size:11px}.welcome-mark{width:48px;height:48px;margin:0 2px;flex:none}.welcome-mark svg{width:28px;height:28px}.dashboard-stat{min-height:105px;padding:13px 11px;gap:5px}.dashboard-stat small{font-size:9px}.dashboard-stat>b{font-size:25px}.dashboard-stat .stat-icon{width:28px;height:28px}.dashboard-section-head h2{font-size:17px}.journey-card{padding:16px}.journey-route b{font-size:13px}.journey-details{gap:13px 10px}.journey-empty{align-items:flex-start;flex-wrap:wrap;padding:15px}.journey-empty>div{flex:1 1 calc(100% - 60px)}.journey-empty>a{margin-left:53px}.dashboard-foot{font-size:8px}}
+.profile-edit-form{display:grid;gap:15px}
+.profile-edit-field{display:grid;gap:7px;color:var(--mut);font-size:13px}
+.profile-edit-field input,.profile-edit-field select,.phone-country-field select,.phone-country-field input{min-height:42px;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:rgba(4,10,16,.6);color:var(--tx);font:inherit}
+.phone-country-field{display:grid;grid-template-columns:minmax(135px,.45fr) 1fr;gap:8px}
+.profile-edit-actions,.ticket-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-edit-actions button:disabled{opacity:.48;cursor:not-allowed}
+.boarding-passengers{display:grid;gap:5px}
+.boarding-qr img{width:112px;height:112px;padding:7px;border-radius:8px;background:#fff}
+.notification-list{display:grid;gap:12px}
+.notification-card{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.035)}
+.notification-card.is-unread{border-color:rgba(0,229,255,.45)}
+.notification-card h2{margin:5px 0;font-size:18px}
+.notification-card p{margin:0;color:var(--mut);font-size:14px}
+.notification-card a{display:inline-block;margin-top:8px;color:var(--cy)}
+.notification-time,.notification-read{color:var(--dim);font-size:12px}
+.notification-empty,.reschedule-card{padding:22px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.035)}
+.reschedule-card{display:grid;gap:14px;max-width:620px}
+.reschedule-card form{display:grid;gap:14px}
+.reschedule-card select{min-height:42px;padding:8px;border:1px solid var(--line2);border-radius:8px;background:#111b2a;color:var(--tx)}
+.phone-country-field{display:grid;grid-template-columns:minmax(130px,.42fr) 1fr;gap:8px}
+.auth-form .phone-country-field select,.auth-form .phone-country-field input{min-height:45px;padding:0 12px;border:1px solid var(--line2);border-radius:9px;background:rgba(6,12,20,.78);color:var(--tx);font:inherit}
+.ticket-actions{justify-content:flex-end;margin-top:18px}
+@media(max-width:520px){.notification-card{align-items:flex-start;flex-direction:column}.phone-country-field{grid-template-columns:1fr}}
 
 /* Keep the dashboard on the same global Wakapoint design tokens. */
 .dashboard-page{background:radial-gradient(65% 45% at 82% 0,rgba(214,181,109,.09),transparent 75%),transparent;color:var(--tx)}

@@ -33,6 +33,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V4m7 16v-6M3 20h18"/></svg>
           <span>Booking report</span>
         </a>
+        <a class="{% if active_page == 'scanner' %}is-active{% endif %}" href="{% url 'dashboard:barcode_scanner' %}">
+          <span aria-hidden="true">▦</span><span>Ticket scanner</span>
+        </a>
+        <a class="{% if active_page == 'notifications' %}is-active{% endif %}" href="{% url 'dashboard:notifications' %}">
+          <span aria-hidden="true">◉</span><span>Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</span>
+        </a>
       </nav>
       <div class="admin-sidebar-bottom">
         <a class="admin-nav" href="{% url 'admin:index' %}">
@@ -49,7 +55,7 @@
     <div class="admin-workspace">
       <header class="admin-topbar">
         <div><span class="admin-topbar-kicker">WAKAPOINT / ADMINISTRATION</span><span class="admin-topbar-title">{% block topbar_title %}Operations{% endblock %}</span></div>
-        <div class="admin-account"><span class="admin-account-avatar">{{ request.user.full_name|default:request.user.email|slice:":1"|upper }}</span><span><strong>{{ request.user.full_name|default:request.user.email }}</strong><small>Administrator</small></span></div>
+        <div class="admin-account"><button class="text-size-toggle" type="button" data-font-size-toggle aria-pressed="false" aria-label="Increase text size">A+</button><span class="admin-account-avatar">{{ request.user.full_name|default:request.user.email|slice:":1"|upper }}</span><span><strong>{{ request.user.full_name|default:request.user.email }}</strong><small>Administrator</small></span></div>
       </header>
 
       <main class="admin-main" id="admin-main">
@@ -59,5 +65,6 @@
       </main>
     </div>
   </div>
+<script src="{% static 'dashboard/nexora/font-size.js' %}" defer></script>
 </body>
 </html>

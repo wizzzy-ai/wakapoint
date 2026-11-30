@@ -34,6 +34,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from bookings.models import Booking
+from dashboard.models import Notification
 from transport.models import Bus, Route, Schedule
 
 
@@ -92,7 +93,7 @@ class HomePageTests(TestCase):
         self.assertContains(response, 'data-flip-toggle')
         self.assertContains(response, 'dashboard/nexora/js/tilted-card.js?v=20261123-flip3')
         self.assertContains(response, 'destination-next-time')
-        self.assertContains(response, '06:30')
+        self.assertContains(response, '6:30 AM')
         self.assertContains(response, 'destination-next-coach')
         self.assertContains(response, 'Luxury')
 
@@ -208,7 +209,7 @@ class AdminDashboardTests(TestCase):
         Booking.objects.create(
             passenger=self.passenger,
             schedule=self.schedule,
-            seats_booked=1,
+            seats_booked=3,
             total_amount='25000.00',
             status='CONFIRMED',
             payment_status='PAID',
@@ -222,7 +223,28 @@ class AdminDashboardTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['booking_count'], 1)
+        self.assertEqual(response.context['total_seats_booked'], 3)
         self.assertContains(response, 'ADMIN')
+
+    def test_booking_notifications_are_private_and_can_be_marked_read(self):
+        notification = Notification.objects.create(
+            recipient=self.passenger,
+            title='Booking confirmed',
+            message='Your booking is ready.',
+            target_url=reverse('bookings:my_ticket', args=['BSC-12345678']),
+        )
+        self.client.force_login(self.passenger)
+
+        response = self.client.get(reverse('dashboard:notifications'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Booking confirmed')
+
+        response = self.client.post(
+            reverse('dashboard:mark_notification_read', args=[notification.pk])
+        )
+        self.assertRedirects(response, reverse('dashboard:notifications'))
+        notification.refresh_from_db()
+        self.assertTrue(notification.is_read)
 
     def test_admin_booking_report_without_filters_returns_all_bookings(self):
         Booking.objects.create(

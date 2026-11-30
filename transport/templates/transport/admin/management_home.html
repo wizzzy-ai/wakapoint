@@ -44,7 +44,7 @@
         <tbody>
           {% for schedule in upcoming_schedules %}
             <tr>
-              <td>{{ schedule.departure_date|date:"j M Y" }} · {{ schedule.departure_time|time:"H:i" }}</td>
+              <td>{{ schedule.departure_date|date:"j M Y" }} · {{ schedule.departure_time|time:"g:i A" }}</td>
               <td>{{ schedule.route.origin }} → {{ schedule.route.destination }}</td>
               <td>{{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</td>
               <td>{{ schedule.available_seats }} / {{ schedule.bus.total_seats }}</td>

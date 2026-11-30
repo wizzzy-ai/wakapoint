@@ -9,22 +9,29 @@
   <article class="boarding-ticket {% if booking.status == 'CANCELLED' %}is-cancelled{% endif %}">
     <div class="boarding-head"><div class="boarding-brand"><img class="boarding-brand-logo" src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint"><span><small>PASSENGER TICKET</small></span></div><span class="chip {% if booking.status == 'CONFIRMED' %}ok{% elif booking.status == 'CANCELLED' %}bad{% else %}warn{% endif %}">{{ booking.get_status_display }}</span></div>
     <section class="boarding-route" aria-label="Journey route">
-      <div class="boarding-city"><small>ORIGIN</small><b>{{ booking.schedule.route.origin }}</b><span>Departure {{ booking.schedule.departure_time|time:"H:i" }}</span></div>
+      <div class="boarding-city"><small>ORIGIN</small><b>{{ booking.schedule.route.origin }}</b><span>Departure {{ booking.schedule.departure_time|time:"g:i A" }}</span></div>
       <div class="boarding-path"><div class="boarding-track"><span aria-hidden="true">▰</span><i></i><span aria-hidden="true">⌖</span></div><small>{{ booking.schedule.route.duration_estimate }}</small></div>
       <div class="boarding-city destination"><small>DESTINATION</small><b>{{ booking.schedule.route.destination }}</b><span>Coach service</span></div>
     </section>
     <div class="boarding-divider"><span>TRAVEL DETAILS</span></div>
     <section class="boarding-details">
       <div><small>Travel date</small><b>{{ booking.schedule.departure_date|date:"l, j F Y" }}</b></div>
-      <div><small>Departure time</small><b>{{ booking.schedule.departure_time|time:"H:i" }}</b></div>
+      <div><small>Departure time</small><b>{{ booking.schedule.departure_time|time:"g:i A" }}</b></div>
       <div><small>Bus category</small><b>{{ booking.schedule.bus.get_bus_type_display }}</b></div>
       <div><small>Bus</small><b>{{ booking.schedule.bus.name_or_plate }}</b></div>
-      <div><small>Seats</small><b>{% for seat in booking.seat_reservations.all %}{{ seat.seat_number|stringformat:'02d' }}{% if not forloop.last %}, {% endif %}{% empty %}{{ booking.seats_booked }} seat{{ booking.seats_booked|pluralize }}{% endfor %}</b></div>
-      <div><small>Passenger</small><b>{% for passenger in booking.passenger_details.all %}{{ passenger.full_name }}{% empty %}{{ booking.passenger.full_name }}{% endfor %}</b></div>
+      <div><small>Seat numbers</small><b>{% for seat in booking.seat_reservations.all %}{{ seat.seat_number }}{% if not forloop.last %}, {% endif %}{% empty %}{{ booking.seats_booked }} seat{{ booking.seats_booked|pluralize }}{% endfor %}</b></div>
+      <div class="boarding-passengers"><small>Passenger names and seats</small>{% for passenger in booking.passenger_details.all %}<b>{{ passenger.full_name }}{% if passenger.seat_number %} · Seat {{ passenger.seat_number }}{% endif %}</b>{% empty %}<b>{{ booking.passenger.full_name }}</b>{% endfor %}</div>
       <div><small>Booking reference</small><b class="boarding-ref">{{ booking.booking_ref }}</b></div>
+      {% if booking.refund_amount %}<div><small>Recorded refund</small><b>₦{{ booking.refund_amount|floatformat:2 }} · {{ booking.get_payment_status_display }}</b></div>{% endif %}
     </section>
-    <footer class="boarding-footer"><div class="boarding-total"><small>TOTAL PAID</small><b>₦{{ booking.total_amount|floatformat:2 }}</b><span>Fare includes all selected seats</span></div><div class="boarding-qr"><span class="boarding-ref">{{ booking.booking_ref }}</span><span>Present your reference at boarding</span></div></footer>
+    <footer class="boarding-footer"><div class="boarding-total"><small>TOTAL PAID</small><b>₦{{ booking.total_amount|floatformat:2 }}</b><span>Fare includes all selected seats</span></div><div class="boarding-qr"><img src="{{ ticket_qr_code }}" alt="Scannable ticket QR code for {{ booking.booking_ref }}"><span class="boarding-ref">{{ booking.booking_ref }}</span><span>Present this QR code or reference at boarding</span></div></footer>
   </article>
   <div class="ticket-note"><span aria-hidden="true">◇</span><span>Keep your booking reference available when you arrive to board.</span></div>
+  {% if booking.status == 'CONFIRMED' and not request.user.is_admin_user %}
+    <div class="ticket-actions">
+      <a class="btn" href="{% url 'bookings:reschedule_booking' booking.booking_ref %}">Reschedule</a>
+      <form method="post" action="{% url 'bookings:cancel_booking' booking.booking_ref %}">{% csrf_token %}<button class="btn btn-danger" type="submit">Cancel booking</button></form>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}

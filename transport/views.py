@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.admin_permissions import admin_required
 from bookings.models import Booking
+from bookings.services import cancel_schedule_for_company
 from .forms import BusForm, RouteForm, ScheduleFilterForm, ScheduleForm
 from .models import Bus, Route, Schedule
 
@@ -276,15 +277,11 @@ def schedule_cancel(request, pk):
         if _departure_datetime(schedule) <= timezone.now():
             messages.error(request, 'A trip cannot be cancelled after departure.')
             return redirect('transport:schedule_list')
-        cancelled_count = Booking.objects.select_for_update().filter(
-            schedule=schedule,
-            status='CONFIRMED',
-        ).update(status='CANCELLED')
-        schedule.status = 'CANCELLED'
-        schedule.save(update_fields=['status'])
+        cancelled_count = cancel_schedule_for_company(schedule.pk)
     messages.success(
         request,
-        f'Schedule cancelled. {cancelled_count} confirmed booking(s) were cancelled.',
+        f'Schedule cancelled. Full refunds were recorded for {cancelled_count} '
+        'confirmed booking(s).',
     )
     return redirect('transport:schedule_list')
 

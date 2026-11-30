@@ -1,15 +1,19 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
+from django.views.decorators.http import require_POST
 
+from accounts.permissions import admin_required
 from accounts.models import User
 from bookings.forms import TripSearchForm
 from bookings.models import Booking
+from bookings.services import arrival_datetime
 from .forms import BookingReportFilterForm
+from .models import Notification
 from transport.destinations import FEATURED_DESTINATION_SPECS, destination_image_for
 from transport.models import Bus, Route, Schedule
 
@@ -61,6 +65,10 @@ def home(request):
             .first()
             if route else None
         )
+        if destination['next_schedule']:
+            destination['next_schedule'].arrival_at = arrival_datetime(
+                destination['next_schedule']
+            )
 
     upcoming_schedules = list(
         Schedule.objects.select_related('route', 'bus')
@@ -73,6 +81,7 @@ def home(request):
         .order_by('departure_date', 'departure_time')[:4]
     )
     for schedule in upcoming_schedules:
+        schedule.arrival_at = arrival_datetime(schedule)
         schedule.destination_image = destination_image_for(
             schedule.route.origin, schedule.route.destination
         )
@@ -191,6 +200,7 @@ def admin_booking_report(request):
         status='CONFIRMED',
         payment_status='PAID',
     ).aggregate(total=Sum('total_amount'))['total']
+    total_seats_booked = bookings.aggregate(total=Sum('seats_booked'))['total'] or 0
     page_obj = Paginator(bookings, 50).get_page(request.GET.get('page'))
     return render(request, 'dashboard/admin_booking_report.html', {
         'form': form,
@@ -198,7 +208,50 @@ def admin_booking_report(request):
         'bookings': page_obj.object_list,
         'page_obj': page_obj,
         'booking_count': booking_count,
+        'total_seats_booked': total_seats_booked,
         'paid_revenue': paid_revenue,
         'is_dashboard': True,
         'body_route': 'admin',
     })
+
+
+@login_required
+def notifications(request):
+    user_notifications = Notification.objects.filter(
+        recipient=request.user,
+    )
+    return render(request, 'dashboard/notifications.html', {
+        'notifications': user_notifications,
+        'active_page': 'notifications',
+        'body_route': 'app',
+    })
+
+
+@login_required
+@require_POST
+def mark_notification_read(request, notification_id):
+    notification = get_object_or_404(
+        Notification,
+        pk=notification_id,
+        recipient=request.user,
+    )
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=['is_read'])
+    return redirect('dashboard:notifications')
+
+
+@admin_required
+def barcode_scanner(request):
+    return render(request, 'dashboard/barcode_scanner.html', {
+        'active_page': 'scanner',
+        'body_route': 'admin',
+    })
+
+
+@admin_required
+@require_POST
+def ticket_lookup(request):
+    booking_ref = request.POST.get('booking_ref', '').strip().upper()
+    booking = get_object_or_404(Booking, booking_ref=booking_ref)
+    return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)

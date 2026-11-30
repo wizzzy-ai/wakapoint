@@ -5,6 +5,8 @@
   const loading = document.getElementById('state-map-loading');
   const tooltip = document.getElementById('state-map-tooltip');
   const form = document.getElementById('state-map-form');
+  const searchInput = document.getElementById('state-map-search');
+  const searchPopup = document.getElementById('state-map-search-popup');
   if (!wrapper || !svg || !list || !form) return;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -23,6 +25,7 @@
   const stateByRole = { origin: null, destination: null };
   let activeRole = 'origin';
   let statePaths = [];
+  let searchTimer;
 
   const makeSvg = (name, attrs = {}) => {
     const node = document.createElementNS(NS, name);
@@ -145,6 +148,52 @@
     message.textContent = '';
     renderSelection();
   });
+
+  if (searchInput && searchPopup) {
+    searchInput.addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(() => {
+        const query = searchInput.value.trim().toLocaleLowerCase();
+        searchPopup.replaceChildren();
+        if (!query) {
+          searchPopup.hidden = true;
+          searchInput.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        const matches = statePaths
+          .filter(({ name }) => name.toLocaleLowerCase().includes(query))
+          .slice(0, 8);
+        matches.forEach(({ name, path }) => {
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'state-map-search-option';
+          option.setAttribute('role', 'option');
+          option.textContent = name;
+          option.addEventListener('click', () => {
+            selectState(name, path);
+            searchInput.value = '';
+            searchPopup.hidden = true;
+            searchInput.setAttribute('aria-expanded', 'false');
+          });
+          searchPopup.append(option);
+        });
+        if (!matches.length) {
+          const empty = document.createElement('p');
+          empty.className = 'state-map-search-empty';
+          empty.textContent = 'No matching state found.';
+          searchPopup.append(empty);
+        }
+        searchPopup.hidden = false;
+        searchInput.setAttribute('aria-expanded', 'true');
+      }, 180);
+    });
+    document.addEventListener('click', event => {
+      if (!searchInput.contains(event.target) && !searchPopup.contains(event.target)) {
+        searchPopup.hidden = true;
+        searchInput.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
 
   const renderMap = features => {
     const project = projectFactory(features);

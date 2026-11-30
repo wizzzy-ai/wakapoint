@@ -12,6 +12,8 @@ class Booking(models.Model):
     PAYMENT_CHOICES = (
         ('PENDING', 'Pending'),
         ('PAID', 'Paid'),
+        ('PARTIALLY_REFUNDED', 'Partially refunded'),
+        ('REFUNDED', 'Refunded'),
     )
     booking_ref = models.CharField(max_length=12, unique=True, editable=False)
     passenger = models.ForeignKey(
@@ -22,8 +24,9 @@ class Booking(models.Model):
     )
     seats_booked = models.PositiveIntegerField()
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    refund_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='CONFIRMED')
-    payment_status = models.CharField(max_length=15, choices=PAYMENT_CHOICES, default='PAID')
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_CHOICES, default='PAID')
     booked_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
@@ -42,6 +45,7 @@ class PassengerDetail(models.Model):
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=20)
     email = models.EmailField(blank=True, null=True)
+    seat_number = models.PositiveIntegerField(blank=True, null=True)
 
     def __str__(self):
         return f"{self.full_name} ({self.booking.booking_ref})"

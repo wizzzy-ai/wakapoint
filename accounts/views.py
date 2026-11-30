@@ -23,6 +23,7 @@ from .forms import (
     EmailVerificationCodeForm,
     LoginForm,
     PassengerAuthenticationForm,
+    PassengerProfileForm,
     PassengerRegistrationForm,
     PasswordResetRequestForm,
     VerificationResendForm,
@@ -163,16 +164,19 @@ def resend_verification_code(request):
 
 @login_required
 def profile(request):
-    return render(request, 'dashboard/profile.html', {'active_page': 'profile'})
-    if request.method == "POST":
-        form = PassengerRegistrationForm(request.POST)
+    if request.method == 'POST':
+        form = PassengerProfileForm(request.POST, instance=request.user)
         if form.is_valid():
-            user = form.save()
-            messages.success(request, "Registration successful.")
-            return redirect("accounts:login")
+            form.save()
+            messages.success(request, 'Your profile has been updated.')
+            return redirect('accounts:profile')
     else:
-        form = PassengerRegistrationForm()
-    return render(request, "accounts/register.html", {"form": form})
+        form = PassengerProfileForm(instance=request.user)
+    return render(request, 'dashboard/profile.html', {
+        'form': form,
+        'active_page': 'profile',
+        'body_route': 'app',
+    })
 
 
 def login_view(request):

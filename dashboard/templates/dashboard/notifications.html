@@ -1,0 +1,35 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Notifications · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="page notification-page">
+  <header class="page-head">
+    <span class="eyebrow">ACCOUNT UPDATES</span>
+    <h1 class="grad-text">Notifications.</h1>
+    <p>Booking and travel updates sent to your dashboard and email address.</p>
+  </header>
+  <section class="notification-list" aria-label="Your notifications">
+    {% for notification in notifications %}
+      <article class="notification-card{% if not notification.is_read %} is-unread{% endif %}">
+        <div>
+          <span class="notification-time">{{ notification.created_at|date:"D, j M Y" }} · {{ notification.created_at|time:"g:i A" }}</span>
+          <h2>{{ notification.title }}</h2>
+          <p>{{ notification.message }}</p>
+          {% if notification.target_url %}<a href="{{ notification.target_url }}">View details <span aria-hidden="true">→</span></a>{% endif %}
+        </div>
+        {% if not notification.is_read %}
+          <form method="post" action="{% url 'dashboard:mark_notification_read' notification.pk %}">
+            {% csrf_token %}
+            <button class="btn" type="submit">Mark read</button>
+          </form>
+        {% else %}
+          <span class="notification-read">Read</span>
+        {% endif %}
+      </article>
+    {% empty %}
+      <div class="notification-empty"><h2>You’re all caught up.</h2><p>Booking updates will appear here.</p></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

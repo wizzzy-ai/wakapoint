@@ -1,13 +1,14 @@
-import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
+from dashboard.notifications import create_notification
 from transport.destinations import destination_image_for
 from transport.models import Schedule
 from .forms import (
@@ -16,39 +17,18 @@ from .forms import (
     passenger_detail_formset_factory,
 )
 from .models import Booking, PassengerDetail, SeatReservation
-
-CANCELLATION_CUTOFF_HOURS = 2
-
-
-def _occupied_seats(schedule):
-    reservations = list(
-        SeatReservation.objects.filter(schedule=schedule, booking__status='CONFIRMED')
-        .values_list('seat_number', flat=True)
-    )
-    occupied = set(reservations)
-    confirmed = Booking.objects.filter(schedule=schedule, status='CONFIRMED').prefetch_related('seat_reservations')
-    legacy_count = sum(max(0, booking.seats_booked - len(booking.seat_reservations.all())) for booking in confirmed)
-    for seat_no in range(1, schedule.bus.total_seats + 1):
-        if legacy_count <= 0:
-            break
-        if seat_no not in occupied:
-            occupied.add(seat_no)
-            legacy_count -= 1
-    return occupied
-
-
-def _arrival_time(schedule):
-    match = re.search(r'(\d+)\s*hours?(?:\s*(\d+)\s*(?:mins?|minutes?))?', schedule.route.duration_estimate or '', re.I)
-    if not match:
-        match = re.search(r'(\d+)\s*(?:h|hr)(?:\s*(\d+)\s*m)?', schedule.route.duration_estimate or '', re.I)
-    if not match:
-        return None
-    departure = datetime.combine(schedule.departure_date, schedule.departure_time)
-    return (departure + timedelta(hours=int(match.group(1)), minutes=int(match.group(2) or 0))).time()
+from .services import (
+    CANCELLATION_CUTOFF_HOURS,
+    arrival_datetime,
+    cancel_booking_for_passenger,
+    occupied_seat_numbers,
+    reschedule_booking,
+)
+from .tickets import ticket_qr_data_uri
 
 
 def _render_booking_page(request, schedule, form, passenger_formset, passenger_count):
-    occupied_seats = _occupied_seats(schedule)
+    occupied_seats = occupied_seat_numbers(schedule)
     return render(request, 'bookings/book_schedule.html', {
         'schedule': schedule,
         'form': form,
@@ -102,7 +82,7 @@ def search_trips(request):
         passenger_count = form.cleaned_data.get('passengers') or 1
         schedules = [s for s in schedules if s.available_seats >= passenger_count]
         for schedule in schedules:
-            schedule.arrival_time = _arrival_time(schedule)
+            schedule.arrival_at = arrival_datetime(schedule)
             schedule.destination_image = destination_image_for(
                 schedule.route.origin, schedule.route.destination
             )
@@ -113,7 +93,7 @@ def search_trips(request):
         'has_active_routes': len(form.fields['origin'].choices) > 1,
         'schedules': schedules,
         'passengers': (form.cleaned_data.get('passengers') if form.is_bound and form.is_valid() else 1),
-        'arrival_times': {s.id: _arrival_time(s) for s in schedules or []},
+        'arrival_times': {s.id: s.arrival_at for s in schedules or []},
     })
 
 
@@ -163,7 +143,7 @@ def book_schedule(request, schedule_id):
                         messages.error(request, "This schedule is no longer available for booking.")
                         return redirect('bookings:search_trips')
 
-                    occupied_seats = _occupied_seats(locked_schedule)
+                    occupied_seats = occupied_seat_numbers(locked_schedule)
                     if any(number in occupied_seats for number in selected_seats):
                         messages.error(request, 'A selected seat was just booked. Please choose available seats again.')
                         return redirect('bookings:book_schedule', schedule_id=schedule.id)
@@ -191,16 +171,26 @@ def book_schedule(request, schedule_id):
                             full_name=detail.cleaned_data['full_name'],
                             phone=detail.cleaned_data['phone'],
                             email=detail.cleaned_data.get('email') or None,
+                            seat_number=seat_number,
                         )
-                        for detail in passenger_formset.forms
+                        for detail, seat_number in zip(
+                            passenger_formset.forms,
+                            selected_seats,
+                        )
                     ])
                     SeatReservation.objects.bulk_create([
                         SeatReservation(booking=booking, schedule=locked_schedule, seat_number=number)
                         for number in selected_seats
                     ])
 
+                create_notification(
+                    request.user,
+                    'Booking confirmed',
+                    f'Booking {booking.booking_ref} is confirmed. Your digital ticket is ready.',
+                    reverse('bookings:my_ticket', args=[booking.booking_ref]),
+                )
                 messages.success(request, f"Booking confirmed! Reference: {booking.booking_ref}")
-                return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)
+                return redirect('bookings:my_ticket', booking_ref=booking.booking_ref)
 
             except IntegrityError:
                 messages.error(
@@ -273,7 +263,10 @@ def ticket_detail(request, booking_ref):
             passenger=request.user,
         )
 
-    return render(request, 'bookings/ticket_detail.html', {'booking': booking})
+    return render(request, 'bookings/ticket_detail.html', {
+        'booking': booking,
+        'ticket_qr_code': ticket_qr_data_uri(booking.booking_ref),
+    })
 
 
 @login_required
@@ -286,34 +279,65 @@ def cancel_booking(request, booking_ref):
         booking_ref=booking_ref,
         passenger=request.user,
     )
+    ticket_reference = booking.booking_ref
+    booking, error = cancel_booking_for_passenger(booking.pk)
+    if error:
+        messages.error(request, error)
+        return redirect('bookings:ticket_detail', booking_ref=ticket_reference)
 
-    cancellation_error = None
-    with transaction.atomic():
-        Schedule.objects.select_for_update().get(pk=booking.schedule_id)
-        booking = Booking.objects.select_for_update().get(pk=booking.pk)
-        if booking.status != 'CONFIRMED':
-            cancellation_error = 'Only confirmed bookings can be cancelled.'
-        else:
-            departure_dt = timezone.make_aware(
-                datetime.combine(
-                    booking.schedule.departure_date,
-                    booking.schedule.departure_time,
-                )
-            )
-            cutoff_dt = departure_dt - timedelta(hours=CANCELLATION_CUTOFF_HOURS)
-            if timezone.now() >= cutoff_dt:
-                cancellation_error = (
-                    f"Cancellations are closed within "
-                    f"{CANCELLATION_CUTOFF_HOURS} hours of departure."
-                )
-            else:
-                SeatReservation.objects.filter(booking=booking).delete()
-                booking.status = 'CANCELLED'
-                booking.save(update_fields=['status'])
+    if booking.refund_amount:
+        messages.success(
+            request,
+            f'Booking {booking.booking_ref} was cancelled. A partial refund of '
+            f'₦{booking.refund_amount:.2f} was recorded; payment processing is not '
+            'connected to this demo.',
+        )
+    else:
+        messages.success(
+            request,
+            f'Booking {booking.booking_ref} was cancelled and its seats released.',
+        )
+    return redirect('bookings:booking_history')
 
-    if cancellation_error:
-        messages.error(request, cancellation_error)
+
+@login_required
+def reschedule_booking_page(request, booking_ref):
+    booking = get_object_or_404(
+        Booking.objects.select_related('schedule__route', 'schedule__bus'),
+        booking_ref=booking_ref,
+        passenger=request.user,
+    )
+    if booking.status != 'CONFIRMED':
+        messages.error(request, 'Only confirmed bookings can be rescheduled.')
         return redirect('bookings:ticket_detail', booking_ref=booking.booking_ref)
 
-    messages.success(request, f"Booking {booking.booking_ref} has been cancelled and seats released.")
-    return redirect('bookings:booking_history')
+    error = None
+    if request.method == 'POST':
+        booking, error = reschedule_booking(
+            booking.pk,
+            request.POST.get('schedule_id'),
+        )
+        if booking:
+            messages.success(
+                request,
+                'Your booking was rescheduled. No refund was issued.',
+            )
+            return redirect('bookings:my_ticket', booking_ref=booking.booking_ref)
+
+    now = timezone.localtime()
+    options = Schedule.objects.select_related('bus').filter(
+        route_id=booking.schedule.route_id,
+        status='SCHEDULED',
+        fare=booking.schedule.fare,
+        route__is_active=True,
+        bus__is_active=True,
+    ).exclude(pk=booking.schedule_id).filter(
+        Q(departure_date__gt=now.date())
+        | Q(departure_date=now.date(), departure_time__gt=now.time())
+    ).order_by('departure_date', 'departure_time')
+    options = [schedule for schedule in options if schedule.available_seats >= booking.seats_booked]
+    return render(request, 'bookings/reschedule_booking.html', {
+        'booking': booking,
+        'schedule_options': options,
+        'error': error,
+    })

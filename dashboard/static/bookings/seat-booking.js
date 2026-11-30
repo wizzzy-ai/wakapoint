@@ -20,7 +20,7 @@
     const numbers = [...selected].sort((a, b) => a - b);
     seatInput.value = numbers.join(',');
     countInput.value = String(numbers.length);
-    seatLabel.textContent = numbers.length ? numbers.map(n => String(n).padStart(2, '0')).join(', ') : `Choose ${limit} seat${limit === 1 ? '' : 's'}`;
+    seatLabel.textContent = numbers.length ? numbers.join(', ') : `Choose ${limit} seat${limit === 1 ? '' : 's'}`;
     totalLabel.textContent = formatMoney(numbers.length * fare);
     continueButton.disabled = numbers.length !== limit;
     document.querySelectorAll('.seat.available').forEach(button => {

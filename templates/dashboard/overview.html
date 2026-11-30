@@ -29,7 +29,7 @@
     </section>
     <section class="data-panel"><div class="panel-heading"><div><p class="eyebrow">ON THE ROAD</p><h2>Upcoming departures</h2></div><a href="{% url 'admin:transport_schedule_changelist' %}">View schedules</a></div>
       {% if upcoming_schedules %}<div class="table-scroll"><table><thead><tr><th>Departure</th><th>Route</th><th>Bus</th><th>Fare</th></tr></thead><tbody>
-        {% for schedule in upcoming_schedules %}<tr><td>{{ schedule.departure_date|date:"j M" }}<span class="sub-cell">{{ schedule.departure_time|time:"H:i" }}</span></td><td>{{ schedule.route.origin }} → {{ schedule.route.destination }}</td><td>{{ schedule.bus.name_or_plate }}</td><td>₦{{ schedule.fare|floatformat:2|intcomma }}</td></tr>{% endfor %}
+        {% for schedule in upcoming_schedules %}<tr><td>{{ schedule.departure_date|date:"j M" }}<span class="sub-cell">{{ schedule.departure_time|time:"g:i A" }}</span></td><td>{{ schedule.route.origin }} → {{ schedule.route.destination }}</td><td>{{ schedule.bus.name_or_plate }}</td><td>₦{{ schedule.fare|floatformat:2|intcomma }}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="empty-state">No scheduled departures are coming up.</p>{% endif %}
     </section>
   </div>

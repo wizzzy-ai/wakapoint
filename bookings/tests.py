@@ -6,6 +6,11 @@ from django.utils import timezone
 
 from accounts.models import User
 from bookings.models import Booking, PassengerDetail, SeatReservation
+from bookings.services import (
+    arrival_datetime,
+    cancel_schedule_for_company,
+    complete_arrived_trips,
+)
 from transport.models import Bus, Route, Schedule
 
 
@@ -161,10 +166,11 @@ class BookingWorkflowTests(TestCase):
         booking = Booking.objects.get(passenger=self.passenger)
         self.assertRedirects(
             response,
-            reverse('bookings:ticket_detail', args=[booking.booking_ref]),
+            reverse('bookings:my_ticket', args=[booking.booking_ref]),
             fetch_redirect_response=False,
         )
         self.assertEqual(booking.total_amount, 25000)
+        self.assertEqual(booking.passenger_details.order_by('seat_number').first().seat_number, 1)
         self.assertEqual(booking.passenger_details.count(), 2)
         self.assertEqual(SeatReservation.objects.filter(booking=booking).count(), 2)
         self.assertEqual(self.schedule.available_seats, 2)
@@ -215,8 +221,130 @@ class BookingWorkflowTests(TestCase):
         booking.refresh_from_db()
         self.assertEqual(response.status_code, 302)
         self.assertEqual(booking.status, 'CANCELLED')
+        self.assertEqual(booking.refund_amount, 6250)
+        self.assertEqual(booking.payment_status, 'PARTIALLY_REFUNDED')
         self.assertFalse(booking.seat_reservations.exists())
         self.assertEqual(self.schedule.available_seats, 4)
+
+    def test_reschedule_keeps_fare_and_reassigns_seats_without_refund(self):
+        booking = Booking.objects.create(
+            passenger=self.passenger,
+            schedule=self.schedule,
+            seats_booked=1,
+            total_amount='12500.00',
+        )
+        SeatReservation.objects.create(
+            booking=booking,
+            schedule=self.schedule,
+            seat_number=1,
+        )
+        PassengerDetail.objects.create(
+            booking=booking,
+            full_name='Primary Traveller',
+            phone='08000000000',
+            seat_number=1,
+        )
+        replacement = Schedule.objects.create(
+            route=self.schedule.route,
+            bus=self.schedule.bus,
+            departure_date=timezone.localdate() + timedelta(days=5),
+            departure_time='09:00',
+            fare='12500.00',
+        )
+
+        response = self.client.post(
+            reverse('bookings:reschedule_booking', args=[booking.booking_ref]),
+            {'schedule_id': replacement.pk},
+        )
+
+        booking.refresh_from_db()
+        self.assertRedirects(
+            response,
+            reverse('bookings:my_ticket', args=[booking.booking_ref]),
+        )
+        self.assertEqual(booking.schedule_id, replacement.pk)
+        self.assertEqual(booking.refund_amount, 0)
+        self.assertEqual(
+            list(booking.seat_reservations.values_list('seat_number', flat=True)),
+            [1],
+        )
+        self.assertEqual(
+            booking.passenger_details.get().seat_number,
+            1,
+        )
+
+    def test_missed_departure_cannot_be_cancelled_or_refunded(self):
+        departure = timezone.localtime() - timedelta(days=1)
+        missed_schedule = Schedule.objects.create(
+            route=self.schedule.route,
+            bus=self.schedule.bus,
+            departure_date=departure.date(),
+            departure_time=departure.time().replace(second=0, microsecond=0),
+            fare='12500.00',
+        )
+        booking = Booking.objects.create(
+            passenger=self.passenger,
+            schedule=missed_schedule,
+            seats_booked=1,
+            total_amount='12500.00',
+        )
+
+        response = self.client.post(
+            reverse('bookings:cancel_booking', args=[booking.booking_ref])
+        )
+
+        booking.refresh_from_db()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(booking.status, 'CONFIRMED')
+        self.assertEqual(booking.refund_amount, 0)
+
+    def test_company_cancellation_records_full_refund(self):
+        booking = Booking.objects.create(
+            passenger=self.passenger,
+            schedule=self.schedule,
+            seats_booked=1,
+            total_amount='12500.00',
+        )
+        SeatReservation.objects.create(
+            booking=booking,
+            schedule=self.schedule,
+            seat_number=1,
+        )
+
+        cancelled_count = cancel_schedule_for_company(self.schedule.pk)
+
+        self.schedule.refresh_from_db()
+        booking.refresh_from_db()
+        self.assertEqual(cancelled_count, 1)
+        self.assertEqual(self.schedule.status, 'CANCELLED')
+        self.assertEqual(booking.status, 'CANCELLED')
+        self.assertEqual(booking.refund_amount, 12500)
+        self.assertEqual(booking.payment_status, 'REFUNDED')
+        self.assertFalse(booking.seat_reservations.exists())
+
+    def test_arrived_trips_are_marked_complete(self):
+        departure = timezone.localtime() - timedelta(hours=13)
+        arrived_schedule = Schedule.objects.create(
+            route=self.schedule.route,
+            bus=self.schedule.bus,
+            departure_date=departure.date(),
+            departure_time=departure.time().replace(second=0, microsecond=0),
+            fare='12500.00',
+        )
+        booking = Booking.objects.create(
+            passenger=self.passenger,
+            schedule=arrived_schedule,
+            seats_booked=1,
+            total_amount='12500.00',
+        )
+
+        completed_count = complete_arrived_trips()
+
+        arrived_schedule.refresh_from_db()
+        booking.refresh_from_db()
+        self.assertEqual(completed_count, 1)
+        self.assertEqual(arrived_schedule.status, 'COMPLETED')
+        self.assertEqual(booking.status, 'COMPLETED')
 
     def test_booking_cannot_exceed_remaining_capacity(self):
         Booking.objects.create(

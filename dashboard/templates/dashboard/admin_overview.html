@@ -66,7 +66,7 @@
     <div class="admin-departure-list">
       {% for schedule in upcoming_schedules %}
         <article class="admin-departure">
-          <span class="admin-departure-time">{{ schedule.departure_time|time:'H:i' }}</span>
+          <span class="admin-departure-time">{{ schedule.departure_time|time:'g:i A' }}</span>
           <span class="admin-departure-route">{{ schedule.route.origin }} <span class="admin-secondary">→</span> {{ schedule.route.destination }}<small>{{ schedule.departure_date|date:'D, j M Y' }} · {{ schedule.bus.name_or_plate }}</small></span>
           <span class="admin-departure-bus">{{ schedule.available_seats }} seats</span>
         </article>

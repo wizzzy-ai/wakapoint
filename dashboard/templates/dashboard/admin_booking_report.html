@@ -9,7 +9,7 @@
     <h1>Booking report.</h1>
     <p>Review booking volume and paid revenue for a date range.</p>
   </div>
-  <span class="admin-date-chip"><i></i> {{ booking_count|intcomma }} bookings</span>
+  <span class="admin-date-chip"><i></i> {{ booking_count|intcomma }} bookings · {{ total_seats_booked|intcomma }} seats</span>
 </header>
 
 <section class="admin-panel" aria-label="Filter bookings">
@@ -19,22 +19,23 @@
     <button class="admin-button" type="submit">Run report</button>
     {% if form.errors %}<div class="admin-form-errors" role="alert">{{ form.errors }}</div>{% endif %}
   </form>
-  <div class="admin-panel-heading"><div><h2>Bookings in this report</h2><p>Results are ordered newest first.</p></div><span class="admin-status-chip">{{ booking_count|intcomma }} total</span></div>
+  <div class="admin-panel-heading"><div><h2>Bookings in this report</h2><p>Results are ordered newest first.</p></div><span class="admin-status-chip">{{ total_seats_booked|intcomma }} seats booked</span></div>
   <div class="admin-table-scroll">
     <table class="admin-table">
-      <thead><tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Booked</th><th>Fare</th><th>Status</th><th>Payment</th></tr></thead>
+      <thead><tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Booked</th><th>Seats</th><th>Fare</th><th>Status</th><th>Payment</th></tr></thead>
       <tbody>
         {% for booking in bookings %}
           <tr>
             <td>{{ booking.booking_ref }}</td>
             <td>{{ booking.passenger.full_name|default:booking.passenger.email }}</td>
             <td>{{ booking.schedule.route.origin }} <span class="admin-secondary">→</span> {{ booking.schedule.route.destination }}</td>
-            <td class="admin-secondary">{{ booking.booked_at|date:'j M Y H:i' }}</td>
+            <td class="admin-secondary">{{ booking.booked_at|date:'j M Y' }} · {{ booking.booked_at|time:'g:i A' }}</td>
+            <td>{{ booking.seats_booked }}</td>
             <td>₦{{ booking.total_amount|floatformat:2|intcomma }}</td>
             <td><span class="admin-status {{ booking.status|lower }}">{{ booking.get_status_display }}</span></td>
             <td><span class="admin-status {{ booking.payment_status|lower }}">{{ booking.get_payment_status_display }}</span></td>
           </tr>
-        {% empty %}<tr><td class="admin-empty" colspan="7">No bookings match these dates.</td></tr>{% endfor %}
+        {% empty %}<tr><td class="admin-empty" colspan="8">No bookings match these dates.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
