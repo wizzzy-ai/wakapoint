@@ -1,24 +1,22 @@
-{% extends "dashboard/base.html" %}
-{% block title %}{% block management_title %}Transport management{% endblock %} | BascoTech{% endblock %}
-{% block content %}
-<div class="container-fluid px-3 px-lg-5 py-4">
-  <header class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+{% extends 'dashboard/admin_base.html' %}
+{% block title %}{% block management_title %}Transport management{% endblock %} · Wakapoint{% endblock %}
+{% block topbar_title %}Transport management{% endblock %}
+{% block admin_content %}
+  <header class="admin-page-heading">
     <div>
-      <p class="eyebrow mb-1">ADMINISTRATION · FLEET OPERATIONS</p>
-      <h1 class="h2 mb-1">{% block page_heading %}Transport management{% endblock %}</h1>
-      <p class="text-secondary mb-0">{% block page_description %}Manage routes, vehicles, and departures.{% endblock %}</p>
+      <p class="admin-eyebrow">OPERATIONS / FLEET</p>
+      <h1>{% block page_heading %}Transport management{% endblock %}</h1>
+      <p>{% block page_description %}Manage routes, vehicles, and departures.{% endblock %}</p>
     </div>
-    <a class="btn btn-outline-light" href="{% url 'dashboard:admin_overview' %}">Operations dashboard</a>
+    <a class="admin-button" href="{% url 'dashboard:admin_overview' %}">Operations overview</a>
   </header>
 
-  <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Transport management">
-    <a class="btn btn-outline-light" href="{% url 'transport:management_home' %}">Overview</a>
-    <a class="btn btn-outline-light" href="{% url 'transport:route_list' %}">Routes</a>
-    <a class="btn btn-outline-light" href="{% url 'transport:bus_list' %}">Buses</a>
-    <a class="btn btn-outline-light" href="{% url 'transport:schedule_list' %}">Schedules</a>
-    <a class="btn btn-outline-light" href="{% url 'admin:index' %}">Django Admin</a>
+  <nav class="admin-actions admin-transport-nav" aria-label="Transport management">
+    <a class="admin-button" href="{% url 'transport:management_home' %}">Fleet overview</a>
+    <a class="admin-button" href="{% url 'transport:route_list' %}">Routes</a>
+    <a class="admin-button" href="{% url 'transport:bus_list' %}">Buses</a>
+    <a class="admin-button" href="{% url 'transport:schedule_list' %}">Schedules</a>
   </nav>
 
   {% block management_content %}{% endblock %}
-</div>
 {% endblock %}

@@ -5,86 +5,68 @@ from django.utils import timezone
 from transport.models import Route
 
 
-NIGERIAN_STATES = (
-    ('Umuahia', 'Abia — Umuahia'),
-    ('Yola', 'Adamawa — Yola'),
-    ('Uyo', 'Akwa Ibom — Uyo'),
-    ('Awka', 'Anambra — Awka'),
-    ('Bauchi', 'Bauchi — Bauchi'),
-    ('Yenagoa', 'Bayelsa — Yenagoa'),
-    ('Makurdi', 'Benue — Makurdi'),
-    ('Maiduguri', 'Borno — Maiduguri'),
-    ('Calabar', 'Cross River — Calabar'),
-    ('Asaba', 'Delta — Asaba'),
-    ('Abakaliki', 'Ebonyi — Abakaliki'),
-    ('Benin City', 'Edo — Benin City'),
-    ('Ado-Ekiti', 'Ekiti — Ado-Ekiti'),
-    ('Enugu', 'Enugu — Enugu'),
-    ('Abuja', 'Federal Capital Territory — Abuja'),
-    ('Gombe', 'Gombe — Gombe'),
-    ('Owerri', 'Imo — Owerri'),
-    ('Dutse', 'Jigawa — Dutse'),
-    ('Kaduna', 'Kaduna — Kaduna'),
-    ('Kano', 'Kano — Kano'),
-    ('Katsina', 'Katsina — Katsina'),
-    ('Birnin Kebbi', 'Kebbi — Birnin Kebbi'),
-    ('Lokoja', 'Kogi — Lokoja'),
-    ('Ilorin', 'Kwara — Ilorin'),
-    ('Lagos', 'Lagos — Lagos'),
-    ('Lafia', 'Nasarawa — Lafia'),
-    ('Minna', 'Niger — Minna'),
-    ('Abeokuta', 'Ogun — Abeokuta'),
-    ('Akure', 'Ondo — Akure'),
-    ('Osogbo', 'Osun — Osogbo'),
-    ('Ibadan', 'Oyo — Ibadan'),
-    ('Jos', 'Plateau — Jos'),
-    ('Port Harcourt', 'Rivers — Port Harcourt'),
-    ('Sokoto', 'Sokoto — Sokoto'),
-    ('Jalingo', 'Taraba — Jalingo'),
-    ('Damaturu', 'Yobe — Damaturu'),
-    ('Gusau', 'Zamfara — Gusau'),
-)
-
-
 class TripSearchForm(forms.Form):
     origin = forms.ChoiceField(
-        choices=(('', 'Select a state'),) + NIGERIAN_STATES,
-        widget=forms.Select(attrs={'aria-label': 'Departure state'})
+        choices=(('', 'Select an origin'),),
+        widget=forms.Select(attrs={'aria-label': 'Departure city'}),
     )
     destination = forms.ChoiceField(
-        choices=(('', 'Select a state'),) + NIGERIAN_STATES,
-        widget=forms.Select(attrs={'aria-label': 'Destination state'})
+        choices=(('', 'Select a destination'),),
+        widget=forms.Select(attrs={'aria-label': 'Destination city'}),
     )
     travel_date = forms.DateField(
         required=False,
-        widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'})
+        widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
     )
     passengers = forms.IntegerField(
-        required=False, min_value=1, max_value=6, initial=1,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 6})
+        required=False,
+        min_value=1,
+        max_value=6,
+        initial=1,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'min': 1,
+            'max': 6,
+        }),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        locations = {
-            value.casefold(): (value, label)
-            for value, label in NIGERIAN_STATES
-        }
-        for origin, destination in Route.objects.filter(
-            is_active=True
-        ).values_list('origin', 'destination'):
-            locations.setdefault(origin.casefold(), (origin, origin))
-            locations.setdefault(destination.casefold(), (destination, destination))
-        choices = sorted(locations.values(), key=lambda item: item[1].casefold())
-        self.fields['origin'].choices = (('', 'Select a location'),) + tuple(choices)
+        active_routes = Route.objects.filter(is_active=True)
+        origins = sorted(
+            set(active_routes.values_list('origin', flat=True)),
+            key=str.casefold,
+        )
+        destinations = sorted(
+            set(active_routes.values_list('destination', flat=True)),
+            key=str.casefold,
+        )
+        self.fields['origin'].choices = (
+            ('', 'Select an origin'),
+        ) + tuple((city, city) for city in origins)
         self.fields['destination'].choices = (
-            ('', 'Select a location'),
-        ) + tuple(choices)
+            ('', 'Select a destination'),
+        ) + tuple((city, city) for city in destinations)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        origin = cleaned_data.get('origin')
+        destination = cleaned_data.get('destination')
+        if origin and destination and not Route.objects.filter(
+            origin__iexact=origin,
+            destination__iexact=destination,
+            is_active=True,
+        ).exists():
+            self.add_error(
+                'destination',
+                'No active route is available for this origin and destination.',
+            )
+        return cleaned_data
 
     def clean_travel_date(self):
         travel_date = self.cleaned_data['travel_date']
         if travel_date and travel_date < timezone.localdate():
-            raise forms.ValidationError("Travel date cannot be in the past.")
+            raise forms.ValidationError('Travel date cannot be in the past.')
         return travel_date
 
 

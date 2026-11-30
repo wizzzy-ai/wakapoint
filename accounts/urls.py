@@ -1,5 +1,5 @@
-from django.contrib.auth.views import LogoutView
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.views import LogoutView
 from django.urls import reverse_lazy
 from django.urls import path
 
@@ -9,10 +9,16 @@ from . import views
 app_name = "accounts"
 
 urlpatterns = [
-    path('login/', PassengerLoginView.as_view(), name='login'),
-    path('register/', register, name='register'),
+    path('login/', views.PassengerLoginView.as_view(), name='login'),
+    path('register/', views.register, name='register'),
+    path('verify-email/', views.verify_email, name='verify_email'),
+    path(
+        'verify-email/resend/',
+        views.resend_verification_code,
+        name='resend_verification_code',
+    ),
     path('logout/', LogoutView.as_view(next_page='dashboard:home'), name='logout'),
-    path('profile/', profile, name='profile'),
+    path('profile/', views.profile, name='profile'),
     path(
         'password-reset/',
         auth_views.PasswordResetView.as_view(

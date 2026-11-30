@@ -14,8 +14,30 @@
     <label class="sf"><span>Passengers</span><input type="number" name="passengers" min="1" max="6" value="{{ passengers|default:1 }}" required></label>
     <button class="btn btn-primary btn-lg" type="submit">Search trips <span aria-hidden="true">→</span></button>
   </form>
-  {% if form.errors %}<div class="form-errors" role="alert">{{ form.errors }}</div>{% endif %}
-  {% if schedules is not None %}
+  {% if form.errors %}
+    <div class="route-alert" role="alert">
+      <div class="route-alert-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 8v4m0 4h.01"></path>
+          <circle cx="12" cy="12" r="9"></circle>
+        </svg>
+      </div>
+      <div>
+        <strong>No route available</strong>
+        {% for field in form %}
+          {% for error in field.errors %}
+            <p>{{ error }}</p>
+          {% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+          <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+  {% if not has_active_routes %}
+    <div class="empty empty-route"><div class="empty-route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg></div><span class="empty-kicker">ROUTES</span><h3>No active routes yet</h3><p>New departures will appear here as soon as an administrator adds a route.</p></div>
+  {% elif schedules is not None %}
     <div class="filters"><span class="result-count">{{ schedules|length }} trip{{ schedules|length|pluralize }} found</span></div>
     {% if schedules %}
       <div class="trips">
@@ -40,10 +62,10 @@
         {% endfor %}
       </div>
     {% else %}
-      <div class="empty"><div class="ico" aria-hidden="true">⌕</div><h3>No trips match your search</h3><p>Try another date or check the departure and destination names.</p></div>
+      <div class="empty empty-route"><div class="empty-route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><circle cx="10.5" cy="10.5" r="5.5"></circle><path d="m15 15 4 4"></path></svg></div><span class="empty-kicker">SEARCH RESULTS</span><h3>No trips match your search</h3><p>Try another date or choose a different departure and destination.</p><button class="btn btn-primary empty-action" type="button" onclick="document.querySelector('.searchbar').scrollIntoView({behavior:'smooth',block:'center'})">Change search <span aria-hidden="true">→</span></button></div>
     {% endif %}
   {% else %}
-    <div class="empty"><div class="ico" aria-hidden="true">⌕</div><h3>Search available departures</h3><p>Enter your departure and destination to see live schedules and fares.</p></div>
+    <div class="empty empty-route"><div class="empty-route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><path d="M7 17h10M7 13h10M9 20l-1-3m7 3 1-3"></path><rect x="5" y="4" width="14" height="13" rx="4"></rect><circle cx="9" cy="9" r=".8" fill="currentColor" stroke="none"></circle><circle cx="15" cy="9" r=".8" fill="currentColor" stroke="none"></circle></svg></div><span class="empty-kicker">READY TO TRAVEL</span><h3>Search available departures</h3><p>Choose your departure, destination and travel date to see live schedules and fares.</p></div>
   {% endif %}
 </div>
 <script src="{% static 'dashboard/nexora/js/tilted-card.js' %}?v=20261123-flip3" defer></script>

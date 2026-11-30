@@ -1,0 +1,63 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin console · Wakapoint{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="stylesheet" href="{% static 'dashboard/nexora/admin-console.css' %}">
+</head>
+<body class="admin-console">
+  <a class="admin-skip-link" href="#admin-main">Skip to content</a>
+  <div class="admin-frame">
+    <aside class="admin-sidebar" aria-label="Administrator navigation">
+      <a class="admin-brand" href="{% url 'dashboard:admin_overview' %}">
+        <img src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint">
+        <span><small>OPERATIONS</small><strong>Admin console</strong></span>
+      </a>
+      <p class="admin-nav-caption">WORKSPACE</p>
+      <nav class="admin-nav">
+        <a class="{% if active_page == 'overview' %}is-active{% endif %}" href="{% url 'dashboard:admin_overview' %}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </a>
+        <a class="{% if request.resolver_match.namespace == 'transport' %}is-active{% endif %}" href="{% url 'transport:management_home' %}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 12h8m-8 3h5"/></svg>
+          <span>Transport</span>
+        </a>
+        <a class="{% if active_page == 'report' %}is-active{% endif %}" href="{% url 'dashboard:admin_booking_report' %}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V4m7 16v-6M3 20h18"/></svg>
+          <span>Booking report</span>
+        </a>
+      </nav>
+      <div class="admin-sidebar-bottom">
+        <a class="admin-nav" href="{% url 'admin:index' %}">
+          <span class="admin-nav-link"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 10v6m0-9h.01"/></svg><span>Django admin</span></span>
+        </a>
+        <div class="admin-sidebar-rule"></div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="admin-logout" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m4-4 4-4-4-4m4 4H9"/></svg><span>Log out</span></button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="admin-workspace">
+      <header class="admin-topbar">
+        <div><span class="admin-topbar-kicker">WAKAPOINT / ADMINISTRATION</span><span class="admin-topbar-title">{% block topbar_title %}Operations{% endblock %}</span></div>
+        <div class="admin-account"><span class="admin-account-avatar">{{ request.user.full_name|default:request.user.email|slice:":1"|upper }}</span><span><strong>{{ request.user.full_name|default:request.user.email }}</strong><small>Administrator</small></span></div>
+      </header>
+
+      <main class="admin-main" id="admin-main">
+        {% if messages %}<div class="admin-messages" role="status">{% for message in messages %}<p class="admin-message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+        {% block admin_content %}{% endblock %}
+        <footer class="admin-footer"><span>WAKAPOINT <i></i> Operations console</span><span>{% now "Y" %}</span></footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

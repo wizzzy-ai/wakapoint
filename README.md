@@ -44,19 +44,18 @@ python manage.py seed_demo_trips
 
 `createsuperuser` interactively asks for the administrator email, name, phone, and password. These are your actual administrator credentials, stored in the configured database; the password is hashed. Superusers are assigned the `ADMIN` role automatically. Passengers create their own accounts through registration. The project does not create shared demo administrator or passenger accounts.
 
-The default development email backend prints password-reset emails to the server terminal; it does not deliver them to an inbox. To send reset links to real email addresses, configure your SMTP provider in the same PowerShell session before starting Django:
+Passenger registration requires email verification. Configure SMTP in the same PowerShell session before starting Django so verification codes and password-reset links reach inboxes. For Gmail, use an app password generated for the sending Google account (with 2-Step Verification enabled), not its regular password:
 
 ```powershell
-$env:EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-$env:EMAIL_HOST = "smtp.your-provider.example"
+$env:EMAIL_HOST = "smtp.gmail.com"
 $env:EMAIL_PORT = "587"
 $env:EMAIL_USE_TLS = "true"
-$env:EMAIL_HOST_USER = "wakapoint@example.com"
-$env:EMAIL_HOST_PASSWORD = "lasixrmkwhvbcpyk"
+$env:EMAIL_HOST_USER = "your-sending-account@gmail.com"
+$env:EMAIL_HOST_PASSWORD = "your-google-app-password"
 $env:DEFAULT_FROM_EMAIL = $env:EMAIL_HOST_USER
 ```
 
-Use your provider's SMTP server and an app-specific password where required. Keep these values private and do not commit them.
+Keep these values private and do not commit them. After configuring SMTP, restart Django. Existing accounts remain active; new registrations must verify their email before signing in.
 
 ## Run the application
 
@@ -65,7 +64,7 @@ python manage.py runserver
 ```
 
 - Admin site: <http://127.0.0.1:8000/admin/>
-- Operations dashboard: <http://127.0.0.1:8000/dashboard/>
+- Operations dashboard: <http://127.0.0.1:8000/dashboard/admin/>
 - Transport management: <http://127.0.0.1:8000/transport/manage/>
 - Trip search: <http://127.0.0.1:8000/bookings/search/>
 
@@ -112,4 +111,4 @@ The repository implements the mandatory booking workflow, including role-protect
 5. Attempt overbooking and concurrent booking; confirm capacity is never exceeded.
 6. Cancel before the cutoff and verify seats are released; attempt cancellation inside the cutoff and verify it is blocked.
 7. Review admin KPIs, filter bookings by route/passenger/date/status, change payment status, and generate a date-range report.
-8. Complete a password reset using the configured SMTP email, or the console URL when SMTP is not configured.
+8. Complete a password reset using the configured SMTP email.

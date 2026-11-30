@@ -118,7 +118,7 @@
         {% endfor %}
       </div>
     {% else %}
-      <div class="destinations-empty"><span aria-hidden="true">◇</span><div><b>Featured routes are being prepared.</b><p>Search to explore destinations with active routes.</p></div><a href="{% url 'bookings:search_trips' %}">Find a trip <span aria-hidden="true">→</span></a></div>
+      <div class="destinations-empty"><span aria-hidden="true">◇</span><div><b>No active routes are saved yet.</b><p>Routes added by an administrator will appear here and in trip search.</p></div><a href="{% url 'bookings:search_trips' %}">Find a trip <span aria-hidden="true">→</span></a></div>
     {% endif %}
   </div>
 </section>

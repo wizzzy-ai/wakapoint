@@ -1,29 +1,88 @@
-{% extends 'dashboard/base.html' %}
-{% load static %}
-{% block title %}Administrator dashboard · Wakapoint{% endblock %}
-{% block content %}
-<div class="dashboard-page admin-dashboard-page">
-  <div class="dashboard-layout">
-    <aside class="dashboard-sidebar" aria-label="Administrator navigation">
-      <a class="dashboard-brand" href="{% url 'dashboard:admin_overview' %}"><img class="dashboard-brand-logo" src="{% static 'dashboard/nexora/pictures/wakapoint-journey-logo.png' %}" alt="Wakapoint"><span><small>ADMIN CONSOLE</small></span></a>
-      <div class="sidebar-label">MANAGEMENT</div>
-      <nav class="dashboard-links"><a class="active" aria-current="page" href="{% url 'dashboard:admin_overview' %}"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></a>
-      {% if user.is_admin_user %}<a href="{% url 'transport:management_home' %}"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v14H4zM8 9h8M8 12h8m-8 3h5"/></svg><span>Transport tools</span></a>{% endif %}</nav>
-      <div class="sidebar-bottom"><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dashboard-logout" type="submit"><svg viewBox="0 0 24 24" fill="none"><path d="M10 4H5v16h5m4-4 4-4-4-4m4 4H9"/></svg><span>Log out</span></button></form></div>
-    </aside>
-    <main class="dashboard-main">
-      <header class="dashboard-header"><div><span class="eyebrow">WAKAPOINT · ADMINISTRATION</span><h1>Operations at a glance.</h1><p>Current booking and fleet activity across Wakapoint.</p></div><div class="admin-viewer"><span class="dashboard-avatar">{{ user.full_name|default:user.email|slice:":1"|upper }}</span><span><b>{{ user.full_name|default:user.email }}</b><small>Administrator</small></span></div></header>
-      <section class="admin-stats-intro"><div><span class="eyebrow">SYSTEM OVERVIEW</span><h2>Network snapshot</h2><p>Current totals from your transport records.</p></div><span class="admin-live-mark"><i></i> DATABASE TOTALS</span></section>
-      <section class="dashboard-stats dashboard-stats-four admin-stat-grid" aria-label="System statistics">
-        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v15H5zM8 3v5m8-5v5M5 10h14M8 14h3m2 0h3"/></svg></span><small>Total bookings</small><b class="dashboard-count" data-count-to="{{ total_bookings }}" aria-label="{{ total_bookings }}">{{ total_bookings }}</b><span class="stat-caption">Bookings recorded</span></article>
-        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><small>Upcoming departures</small><b class="dashboard-count" data-count-to="{{ upcoming_departures }}" aria-label="{{ upcoming_departures }}">{{ upcoming_departures }}</b><span class="stat-caption">Scheduled journeys ahead</span></article>
-        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 17.5h16M6.5 17.5V7.8c0-1.3 1-2.3 2.3-2.3h6.4c1.3 0 2.3 1 2.3 2.3v9.7M8 9h8M8 12h8"/><circle cx="8.5" cy="17.5" r="2"/><circle cx="15.5" cy="17.5" r="2"/></svg></span><small>Active buses</small><b class="dashboard-count" data-count-to="{{ active_buses }}" aria-label="{{ active_buses }}">{{ active_buses }}</b><span class="stat-caption">Available fleet vehicles</span></article>
-        <article class="dashboard-stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3.1 2.3-4.7 5.5-4.7 1.2 0 2.2.2 3 .7M16 11a3 3 0 1 0 0-6m1 9.3c2.2.4 3.4 2 3.7 4.7"/></svg></span><small>Registered passengers</small><b class="dashboard-count" data-count-to="{{ registered_passengers }}" aria-label="{{ registered_passengers }}">{{ registered_passengers }}</b><span class="stat-caption">Passenger accounts</span></article>
-      </section>
-      <section class="admin-note-panel"><span class="admin-note-icon" aria-hidden="true">W</span><div><span class="eyebrow">WAKAPOINT OPERATIONS</span><h2>A clearer view of the network.</h2><p>Totals reflect current bookings, departures, active buses and passenger accounts.</p></div>{% if user.is_admin_user %}<a class="btn btn-primary" href="{% url 'transport:management_home' %}">Open transport tools <span aria-hidden="true">→</span></a>{% endif %}</section>
-      <footer class="dashboard-foot"><span>WAKAPOINT <i></i> Administrator console.</span><a href="mailto:support@wakapoint.example">Support</a></footer>
-    </main>
+{% extends 'dashboard/admin_base.html' %}
+{% load humanize %}
+{% block title %}Operations overview · Wakapoint{% endblock %}
+{% block topbar_title %}Operations overview{% endblock %}
+{% block admin_content %}
+<header class="admin-page-heading">
+  <div>
+    <p class="admin-eyebrow">OPERATIONS / OVERVIEW</p>
+    <h1>Good day, {{ request.user.full_name|default:request.user.email }}.</h1>
+    <p>Monitor bookings, fleet activity and the next departures.</p>
   </div>
+  <div class="admin-actions">
+    <span class="admin-date-chip"><i></i>{{ today|date:'D, j M Y' }}</span>
+    <a class="admin-button" href="{% url 'transport:management_home' %}">Manage transport <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<section class="admin-metric-grid" aria-label="System totals">
+  <article class="admin-metric">
+    <div class="admin-metric-top"><span>Total bookings</span><span class="admin-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/></svg></span></div>
+    <strong class="admin-metric-value">{{ counts.bookings|intcomma }}</strong><small class="admin-metric-note">All recorded reservations</small>
+  </article>
+  <article class="admin-metric">
+    <div class="admin-metric-top"><span>Upcoming departures</span><span class="admin-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span></div>
+    <strong class="admin-metric-value">{{ upcoming_departures|intcomma }}</strong><small class="admin-metric-note">Active scheduled trips ahead</small>
+  </article>
+  <article class="admin-metric">
+    <div class="admin-metric-top"><span>Active buses</span><span class="admin-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10M5 13h14M8 17v2m8-2v2M8 9h8"/><circle cx="8" cy="16.5" r="1"/><circle cx="16" cy="16.5" r="1"/></svg></span></div>
+    <strong class="admin-metric-value">{{ active_buses|intcomma }}</strong><small class="admin-metric-note">Vehicles available for scheduling</small>
+  </article>
+  <article class="admin-metric">
+    <div class="admin-metric-top"><span>Passengers</span><span class="admin-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3.1 2.3-4.7 5.5-4.7 3.2 0 5 1.6 5.5 4.7M16 11a3 3 0 1 0 0-6m1 9.3c2.2.4 3.4 2 3.7 4.7"/></svg></span></div>
+    <strong class="admin-metric-value">{{ registered_passengers|intcomma }}</strong><small class="admin-metric-note">Passenger accounts</small>
+  </article>
+</section>
+
+<section class="admin-panel" aria-labelledby="recent-bookings-heading">
+  <div class="admin-panel-heading">
+    <div><h2 id="recent-bookings-heading">Recent bookings</h2><p>Latest reservations across the network</p></div>
+    <a class="admin-text-link" href="{% url 'dashboard:admin_booking_report' %}">Open booking report <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="admin-table-scroll">
+    <table class="admin-table">
+      <thead><tr><th>Reference</th><th>Passenger</th><th>Journey</th><th>Booked</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for booking in recent_bookings %}
+          <tr>
+            <td>{{ booking.booking_ref }}</td>
+            <td>{{ booking.passenger.full_name|default:booking.passenger.email }}</td>
+            <td>{{ booking.schedule.route.origin }} <span class="admin-secondary">→</span> {{ booking.schedule.route.destination }}</td>
+            <td class="admin-secondary">{{ booking.booked_at|date:'j M Y' }}</td>
+            <td>₦{{ booking.total_amount|floatformat:2|intcomma }}</td>
+            <td><span class="admin-status {{ booking.status|lower }}">{{ booking.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td class="admin-empty" colspan="6">No bookings have been recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="admin-content-grid">
+  <section class="admin-panel" aria-labelledby="departures-heading">
+    <div class="admin-panel-heading"><div><h2 id="departures-heading">Upcoming departures</h2><p>Next scheduled journeys using active routes and buses</p></div><a class="admin-text-link" href="{% url 'transport:schedule_list' %}">All schedules</a></div>
+    <div class="admin-departure-list">
+      {% for schedule in upcoming_schedules %}
+        <article class="admin-departure">
+          <span class="admin-departure-time">{{ schedule.departure_time|time:'H:i' }}</span>
+          <span class="admin-departure-route">{{ schedule.route.origin }} <span class="admin-secondary">→</span> {{ schedule.route.destination }}<small>{{ schedule.departure_date|date:'D, j M Y' }} · {{ schedule.bus.name_or_plate }}</small></span>
+          <span class="admin-departure-bus">{{ schedule.available_seats }} seats</span>
+        </article>
+      {% empty %}<p class="admin-empty">There are no upcoming departures.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="admin-panel" aria-labelledby="revenue-heading">
+    <div class="admin-panel-heading"><div><h2 id="revenue-heading">Confirmed revenue</h2><p>Value of confirmed bookings</p></div><span class="admin-status-chip">All time</span></div>
+    <div class="admin-revenue-content">
+      <strong class="admin-metric-value">₦{{ confirmed_revenue|default:0|floatformat:2|intcomma }}</strong>
+      <small class="admin-metric-note">Revenue is calculated from confirmed bookings.</small>
+      <div class="admin-actions admin-revenue-actions">
+        <a class="admin-button" href="{% url 'dashboard:admin_booking_report' %}">View reports</a>
+        <a class="admin-button" href="{% url 'transport:management_home' %}">Fleet management</a>
+      </div>
+    </div>
+  </section>
 </div>
-<script src="{% static 'dashboard/nexora/js/count-up.js' %}" defer></script>
 {% endblock %}

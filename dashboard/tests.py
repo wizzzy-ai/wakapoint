@@ -1,4 +1,4 @@
-from datetime import timedelta
+﻿from datetime import timedelta
 
 from django.test import TestCase
 from django.contrib.auth import get_user_model
@@ -39,6 +39,11 @@ from transport.models import Bus, Route, Schedule
 
 class HomePageTests(TestCase):
     def test_homepage_serves_the_transport_design(self):
+        Route.objects.create(
+            origin='Kano',
+            destination='Kaduna',
+            duration_estimate='3 hours',
+        )
         response = self.client.get(reverse('dashboard:home'))
 
         self.assertEqual(response.status_code, 200)
@@ -53,9 +58,9 @@ class HomePageTests(TestCase):
         self.assertNotContains(response, 'THE JOURNEY, SIMPLIFIED')
         self.assertNotContains(response, 'react')
         self.assertContains(response, 'name="origin"')
-        self.assertContains(response, 'Abia — Umuahia')
-        self.assertContains(response, 'Federal Capital Territory — Abuja')
-        self.assertContains(response, 'Zamfara — Gusau')
+        self.assertContains(response, 'Kano')
+        self.assertContains(response, 'Kaduna')
+        self.assertNotContains(response, 'Gusau')
 
     def test_homepage_shows_upcoming_demo_trips_with_destination_images(self):
         route = Route.objects.create(
@@ -156,7 +161,7 @@ class AdminDashboardTests(TestCase):
         self.schedule = Schedule.objects.create(
             route=self.route,
             bus=self.bus,
-            departure_date=timezone.localdate(),
+            departure_date=timezone.localdate() + timedelta(days=1),
             departure_time='23:59',
             fare='25000.00',
         )
@@ -183,9 +188,10 @@ class AdminDashboardTests(TestCase):
         response = self.client.get(reverse('dashboard:admin_overview'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['counts']['today_departures'], 1)
-        self.assertEqual(response.context['counts']['routes'], 1)
+        self.assertEqual(response.context['upcoming_departures'], 1)
+        self.assertEqual(response.context['active_buses'], 1)
         self.assertEqual(response.context['confirmed_revenue'], 35000)
+        self.assertTemplateUsed(response, 'dashboard/admin_overview.html')
 
     def test_admin_dashboard_links_to_custom_transport_management(self):
         self.client.force_login(self.admin)
@@ -196,7 +202,7 @@ class AdminDashboardTests(TestCase):
             response,
             f'href="{reverse("transport:management_home")}"',
         )
-        self.assertContains(response, 'Open transport management')
+        self.assertContains(response, 'Manage transport')
 
     def test_admin_booking_report_filters_by_booking_date(self):
         Booking.objects.create(
