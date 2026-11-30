@@ -64,6 +64,46 @@ class PassengerRegistrationTests(TestCase):
         self.assertEqual(user.role, 'PASSENGER')
         self.assertNotEqual(user.password, 'ValidPass123!')
         self.assertTrue(user.check_password('ValidPass123!'))
+        self.assertEqual(user.phone, '+2348000000000')
+
+    def test_login_accepts_phone_with_country_code(self):
+        user = User.objects.create_user(
+            username='phone@example.com',
+            email='phone@example.com',
+            password='SecurePhone123!',
+            full_name='Phone Traveller',
+            phone='+2348000000000',
+        )
+
+        response = self.client.post(reverse('accounts:login'), {
+            'username': '8000000000',
+            'phone_country_code': '+234',
+            'password': 'SecurePhone123!',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
+
+    def test_profile_save_updates_name_and_normalized_phone(self):
+        user = User.objects.create_user(
+            username='profile@example.com',
+            email='profile@example.com',
+            password='SecureProfile123!',
+            full_name='Old Name',
+            phone='08000000000',
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(reverse('accounts:profile'), {
+            'full_name': 'New Name',
+            'phone_country_code': '+234',
+            'phone': '08012345678',
+        })
+
+        self.assertRedirects(response, reverse('accounts:profile'))
+        user.refresh_from_db()
+        self.assertEqual(user.full_name, 'New Name')
+        self.assertEqual(user.phone, '+2348012345678')
 
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')

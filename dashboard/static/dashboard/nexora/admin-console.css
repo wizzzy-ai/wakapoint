@@ -114,3 +114,11 @@ button,
 .admin-console .btn-outline-light,
 .admin-console .btn-outline-secondary{color:#fff!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+.text-size-toggle{min-width:36px;min-height:36px;border:1px solid var(--admin-border);border-radius:8px;background:var(--admin-panel);color:var(--admin-text);font:inherit;font-weight:700;cursor:pointer}
+html.large-text{zoom:1.12}
+.scanner-panel{display:grid;gap:14px;max-width:760px;padding:20px}
+.scanner-panel video{width:100%;max-height:420px;aspect-ratio:16/9;border-radius:10px;background:#070b10;object-fit:cover}
+.scanner-manual-form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;padding-top:16px;border-top:1px solid var(--admin-border)}
+.admin-filter-label{grid-column:1/-1;color:var(--admin-muted);font-size:12px}
+.scanner-manual-form input{min-height:40px;padding:8px 11px;border:1px solid var(--admin-border);border-radius:8px;background:#0b121b;color:var(--admin-text);font:inherit}
+@media(max-width:520px){.scanner-manual-form{grid-template-columns:1fr}.scanner-manual-form button{width:100%}}

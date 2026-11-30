@@ -55,6 +55,9 @@
         <a class="avatar-link" href="{% url 'dashboard:overview' %}">
           <i>{{ user.full_name|default:user.email|slice:":1"|upper }}</i>{{ user.full_name|default:user.email }}
         </a>
+        <a class="notification-link" href="{% url 'dashboard:notifications' %}" aria-label="Notifications, {{ unread_notification_count }} unread">
+          Updates{% if unread_notification_count %}<span>{{ unread_notification_count }}</span>{% endif %}
+        </a>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
           <button class="btn btn-sm" type="submit">Log out</button>
@@ -63,6 +66,7 @@
         <a class="btn btn-sm" href="{% url 'accounts:login' %}">Login</a>
         <a class="btn btn-sm btn-primary" href="{% url 'accounts:register' %}">Register</a>
       {% endif %}
+      <button class="text-size-toggle" type="button" data-font-size-toggle aria-pressed="false" aria-label="Increase text size">A+</button>
       <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mmenu">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -73,6 +77,7 @@
       {% if user.is_authenticated %}
         <a href="{% url 'bookings:booking_history' %}">My Bookings</a>
         <a href="{% url 'dashboard:overview' %}">Dashboard</a>
+        <a href="{% url 'dashboard:notifications' %}">Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}</a>
       {% else %}
         <a href="{% url 'accounts:login' %}">Login</a>
         <a href="{% url 'accounts:register' %}">Register</a>
@@ -104,6 +109,7 @@
     <div class="foot-bottom"><span>© {% now "Y" %} Wakapoint.</span><span>Terms · Privacy</span></div>
   </footer>
   <script defer src="{% static 'dashboard/nexora/site.js' %}"></script>
+  <script defer src="{% static 'dashboard/nexora/font-size.js' %}"></script>
   {% if body_route == 'home' %}
     <script type="module" src="{% static 'dashboard/nexora/js/home-scene.js' %}"></script>
   {% endif %}

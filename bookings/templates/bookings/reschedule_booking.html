@@ -1,0 +1,35 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Reschedule booking · Wakapoint{% endblock %}
+
+{% block content %}
+<div class="page reschedule-page">
+  <header class="page-head">
+    <span class="eyebrow">BOOKING {{ booking.booking_ref }}</span>
+    <h1 class="grad-text">Choose a new departure.</h1>
+    <p>Reschedule to another upcoming departure on the same route and fare. Rescheduling does not issue a refund.</p>
+  </header>
+  {% if error %}<p class="form-errors" role="alert">{{ error }}</p>{% endif %}
+  <section class="reschedule-card">
+    <p><strong>{{ booking.schedule.route.origin }} → {{ booking.schedule.route.destination }}</strong></p>
+    <p>{{ booking.seats_booked }} seat{{ booking.seats_booked|pluralize }} · ₦{{ booking.total_amount|floatformat:2 }}</p>
+    {% if schedule_options %}
+      <form method="post">
+        {% csrf_token %}
+        <label class="field" for="schedule-id"><span>Available departure</span>
+          <select class="form-control" id="schedule-id" name="schedule_id" required>
+            <option value="">Select a new departure</option>
+            {% for schedule in schedule_options %}
+              <option value="{{ schedule.pk }}">{{ schedule.departure_date|date:"D, j M Y" }} · {{ schedule.departure_time|time:"g:i A" }} · {{ schedule.available_seats }} seats available</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Confirm reschedule</button>
+      </form>
+    {% else %}
+      <p>No future departures with matching fare and enough seats are available.</p>
+    {% endif %}
+    <a class="btn" href="{% url 'bookings:my_ticket' booking.booking_ref %}">Back to ticket</a>
+  </section>
+</div>
+{% endblock %}

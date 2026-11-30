@@ -50,9 +50,9 @@
               {% if schedule.destination_image.credit %}<a class="trip-cover-credit" href="{{ schedule.destination_image.credit_url }}" target="_blank" rel="noopener noreferrer">{{ schedule.destination_image.credit }}</a>{% endif %}
             </div>
             <div class="trip-route">
-              <div class="t-time"><b>{{ schedule.departure_time|time:"H:i" }}</b><span>{{ schedule.route.origin }}</span></div>
+              <div class="t-time"><b>{{ schedule.departure_time|time:"g:i A" }}</b><span>{{ schedule.route.origin }}</span><small>{{ schedule.departure_date|date:"D, j M" }}</small></div>
               <div class="t-line"><span>{{ schedule.route.duration_estimate }}</span><i></i><span>{{ schedule.bus.get_bus_type_display }}</span></div>
-              <div class="t-time r"><b>{% if schedule.arrival_time %}{{ schedule.arrival_time|time:"H:i" }}{% else %}—{% endif %}</b><span>{{ schedule.route.destination }}</span></div>
+              <div class="t-time r"><b>{% if schedule.arrival_at %}{{ schedule.arrival_at|time:"g:i A" }}{% else %}—{% endif %}</b><span>{{ schedule.route.destination }}</span>{% if schedule.arrival_at %}<small>Est. {{ schedule.arrival_at|date:"D, j M" }}</small>{% endif %}</div>
             </div>
             <div class="trip-meta"><span class="chip info plain">{{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</span><span>{{ schedule.departure_date|date:"D, j M Y" }}</span></div>
             <div class="seatbar {% if schedule.available_seats <= 6 %}low{% endif %}"><span><b>{{ schedule.available_seats }}</b> of {{ schedule.bus.total_seats }} seats available</span><div class="bar"><i style="--w:{% widthratio schedule.available_seats schedule.bus.total_seats 100 %}%"></i></div></div>

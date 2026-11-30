@@ -133,6 +133,10 @@ body.past-story #scene-wrap{opacity:0;visibility:hidden}
 .foot a:hover{color:var(--tx)}
 .foot p{color:var(--mut);font-size:14px;max-width:320px;margin-top:16px}
 .foot-bottom{max-width:1180px;margin:0 auto;padding:22px 24px 34px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:12.5px;border-top:1px solid var(--line)}
+.text-size-toggle{min-width:38px;min-height:36px;padding:0 9px;border:1px solid var(--line2);border-radius:999px;background:rgba(255,255,255,.04);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+html.large-text{zoom:1.12}
+.notification-link{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+.notification-link span{display:inline-grid;min-width:19px;height:19px;place-items:center;border-radius:50%;background:var(--cy);color:#06110f;font-size:10px;font-weight:700}
 @media(max-width:800px){.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}}
 
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}html{scroll-behavior:auto}.rv{opacity:1;transform:none}}

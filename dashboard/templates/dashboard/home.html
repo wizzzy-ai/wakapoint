@@ -45,6 +45,11 @@
     <form class="state-map-layout" id="state-map-form" method="get" action="{% url 'bookings:search_trips' %}">
       <div class="state-map-visual">
         <div class="state-map-toolbar"><span><i></i> 36 states + FCT</span><span class="state-map-hint">Select a state on the map or list</span></div>
+        <div class="state-map-search-wrap">
+          <label class="visually-hidden" for="state-map-search">Search Nigerian states</label>
+          <input id="state-map-search" type="search" autocomplete="off" placeholder="Search a state…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="state-map-search-popup">
+          <div class="state-map-search-popup" id="state-map-search-popup" role="listbox" hidden></div>
+        </div>
         <div class="nigeria-map-wrap" data-geojson-url="{% static 'dashboard/nexora/data/nigeria-states.geojson' %}">
           <svg class="nigeria-map" id="nigeria-state-map" viewBox="0 0 760 600" role="group" aria-label="Interactive map of Nigeria's states and the Federal Capital Territory"></svg>
           <div class="map-tooltip" id="state-map-tooltip" role="status" aria-live="polite" hidden></div>
@@ -104,7 +109,8 @@
                 <h3>{{ destination.origin }} <span aria-hidden="true">→</span> {{ destination.destination }}</h3>
                 {% if destination.next_schedule %}
                   <dl class="destination-back-details">
-                    <div><dt>Departure</dt><dd class="destination-next-time">{{ destination.next_schedule.departure_date|date:"D, j M" }} · {{ destination.next_schedule.departure_time|time:"H:i" }}</dd></div>
+                    <div><dt>Departure</dt><dd class="destination-next-time">{{ destination.next_schedule.departure_date|date:"D, j M" }} · {{ destination.next_schedule.departure_time|time:"g:i A" }}</dd></div>
+                    {% if destination.next_schedule.arrival_at %}<div><dt>Estimated arrival</dt><dd>{{ destination.next_schedule.arrival_at|date:"D, j M" }} · {{ destination.next_schedule.arrival_at|time:"g:i A" }}</dd></div>{% endif %}
                     <div><dt>Coach</dt><dd class="destination-next-coach">{{ destination.next_schedule.bus.get_bus_type_display }}</dd></div>
                     <div><dt>Fare</dt><dd>₦{{ destination.next_schedule.fare|floatformat:0 }} <small>per seat</small></dd></div>
                   </dl>
@@ -157,7 +163,7 @@
             </div>
             <div class="home-trip-copy">
               <h3>{{ schedule.route.origin }} <span aria-hidden="true">→</span> {{ schedule.route.destination }}</h3>
-              <div class="home-trip-details"><span>{{ schedule.departure_time|time:"H:i" }} departure</span><span>{{ schedule.bus.get_bus_type_display }} coach</span></div>
+              <div class="home-trip-details"><span>{{ schedule.departure_time|time:"g:i A" }} departure</span>{% if schedule.arrival_at %}<span>Arrives {{ schedule.arrival_at|date:"D, j M" }} · {{ schedule.arrival_at|time:"g:i A" }}</span>{% endif %}<span>{{ schedule.bus.get_bus_type_display }} coach</span></div>
               <div class="home-trip-footer"><span>₦{{ schedule.fare|floatformat:0 }} <small>per seat</small></span><a href="{{ schedule.search_url }}">View trip <span aria-hidden="true">→</span></a></div>
             </div>
           </article>

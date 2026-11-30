@@ -1,0 +1,26 @@
+{% extends 'dashboard/admin_base.html' %}
+{% load static %}
+
+{% block title %}Ticket scanner · Wakapoint{% endblock %}
+{% block topbar_title %}Ticket scanner{% endblock %}
+{% block admin_content %}
+<header class="admin-page-heading">
+  <div>
+    <p class="admin-eyebrow">BOARDING / VALIDATION</p>
+    <h1>Scan a ticket.</h1>
+    <p>Use a device camera to read a passenger QR ticket, or enter its booking reference.</p>
+  </div>
+</header>
+<section class="admin-panel scanner-panel">
+  <video id="ticket-camera" playsinline muted aria-label="Camera view for scanning ticket QR codes"></video>
+  <p id="scanner-status" role="status" aria-live="polite">Start the camera to scan a ticket QR code.</p>
+  <button class="admin-button" type="button" id="start-scanner">Start camera</button>
+  <form method="post" action="{% url 'dashboard:ticket_lookup' %}" class="scanner-manual-form">
+    {% csrf_token %}
+    <label class="admin-filter-label" for="booking-reference">Or enter booking reference</label>
+    <input id="booking-reference" name="booking_ref" autocomplete="off" required maxlength="12" placeholder="BSC-XXXXXXXX">
+    <button class="admin-button" type="submit">Open ticket</button>
+  </form>
+</section>
+<script src="{% static 'dashboard/nexora/js/barcode-scanner.js' %}" defer></script>
+{% endblock %}

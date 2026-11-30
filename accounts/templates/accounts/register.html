@@ -23,7 +23,14 @@
       <form class="auth-form" method="post">
         {% csrf_token %}
         {% for field in form %}
-          {% if field.name == 'password1' or field.name == 'password2' %}
+          {% if field.name == 'phone_country_code' %}
+          {% elif field.name == 'phone' %}
+            <div class="field">
+              <span>Phone number</span>
+              <div class="phone-country-field">{{ form.phone_country_code }}{{ form.phone }}</div>
+              {{ form.phone_country_code.errors }}{{ form.phone.errors }}
+            </div>
+          {% elif field.name == 'password1' or field.name == 'password2' %}
             <div class="field password-field">
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               <div class="password-input-wrap">
