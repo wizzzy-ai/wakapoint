@@ -17,13 +17,6 @@ class PassengerAuthenticationForm(AuthenticationForm):
             'placeholder': 'Email address or phone number',
         }),
     )
-    phone_country_code = forms.ChoiceField(
-        choices=COUNTRY_CALLING_CODES,
-        required=False,
-        initial='+234',
-        label='Phone country/region',
-        widget=forms.Select(attrs={'class': 'form-control'}),
-    )
 
     def clean(self):
         identifier = self.cleaned_data.get('username', '').strip()
@@ -33,9 +26,8 @@ class PassengerAuthenticationForm(AuthenticationForm):
 
         user = User.objects.filter(email__iexact=identifier).first()
         if user is None and '@' not in identifier:
-            calling_code = self.cleaned_data.get('phone_country_code') or '+234'
             try:
-                normalized_phone = normalize_phone(identifier, calling_code)
+                normalized_phone = normalize_phone(identifier, '+234')
             except forms.ValidationError:
                 normalized_phone = ''
             if normalized_phone:

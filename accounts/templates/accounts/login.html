@@ -24,7 +24,6 @@
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         <label class="field" for="{{ form.username.id_for_label }}"><span>Email address or phone number</span>{{ form.username }}{{ form.username.errors }}</label>
-        <label class="field" for="{{ form.phone_country_code.id_for_label }}"><span>Phone country / region (for phone login)</span>{{ form.phone_country_code }}{{ form.phone_country_code.errors }}</label>
         <div class="field password-field">
           <label for="{{ form.password.id_for_label }}">Password</label>
           <div class="password-input-wrap">
